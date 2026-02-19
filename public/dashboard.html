@@ -329,6 +329,12 @@
     background-image:
       radial-gradient(circle, #D4D0CA 1px, transparent 1px);
     background-size: 24px 24px;
+    transform-origin: 0 0;
+    transition: transform 0.2s ease-out;
+  }
+
+  .canvas.no-transition {
+    transition: none;
   }
 
   .canvas-empty {
@@ -735,6 +741,64 @@
     border: 1.5px solid;
     transition: all 0.2s;
   }
+
+  /* === ZOOM CONTROLS === */
+  .zoom-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .zoom-btn {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    border: 1px solid #D4D0CA;
+    background: #FDFBF7;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    color: #5A5650;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    padding: 0;
+  }
+
+  .zoom-btn:hover {
+    background: #F0EDEA;
+    border-color: #B8B3AC;
+  }
+
+  .zoom-btn:active {
+    transform: scale(0.95);
+  }
+
+  .zoom-percentage {
+    font-size: 11px;
+    color: #8B8680;
+    font-weight: 500;
+    min-width: 38px;
+    text-align: center;
+  }
+
+  .zoom-btn-text {
+    font-size: 10px;
+    padding: 4px 8px;
+    width: auto;
+    height: 24px;
+  }
+
+  .canvas-container.panning {
+    cursor: grab;
+  }
+
+  .canvas-container.panning:active {
+    cursor: grabbing;
+  }
 </style>
 </head>
 <body>
@@ -1014,6 +1078,13 @@
     <div class="piece-count" id="pieceCount">
       <span>0 piezas en el canvas</span>
     </div>
+    <div class="zoom-controls">
+      <button class="zoom-btn" onclick="zoomOut()" title="Zoom out (Ctrl -)">-</button>
+      <span class="zoom-percentage" id="zoomPercentage">100%</span>
+      <button class="zoom-btn" onclick="zoomIn()" title="Zoom in (Ctrl +)">+</button>
+      <button class="zoom-btn zoom-btn-text" onclick="fitToScreen()" title="Fit all nodes">Fit</button>
+      <button class="zoom-btn zoom-btn-text" onclick="resetZoom()" title="Reset zoom (Ctrl 0)">Reset</button>
+    </div>
     <div>Freedom &mdash; Taller de Automatizaci&oacute;n</div>
   </div>
 </div>
@@ -1057,6 +1128,16 @@ let idCounter = 0;
 let draggingFrom = null; // sidebar drag
 let drawingConnection = null; // connection drawing
 
+// Zoom & pan state
+let zoomLevel = 1;
+let panX = 0;
+let panY = 0;
+let isPanning = false;
+let panStartX = 0;
+let panStartY = 0;
+let lastPanX = 0;
+let lastPanY = 0;
+
 // Undo / Redo history
 let undoStack = [];
 let redoStack = [];
@@ -1066,6 +1147,158 @@ const canvas = document.getElementById('canvas');
 const canvasContainer = document.getElementById('canvasContainer');
 const svg = document.getElementById('connections-svg');
 const emptyState = document.getElementById('canvasEmpty');
+
+// ============================================================
+// ZOOM & PAN HELPERS
+// ============================================================
+function screenToCanvas(clientX, clientY) {
+  const rect = canvasContainer.getBoundingClientRect();
+  return {
+    x: (clientX - rect.left - panX * zoomLevel) / zoomLevel,
+    y: (clientY - rect.top - panY * zoomLevel) / zoomLevel
+  };
+}
+
+function applyZoom(smooth = true) {
+  if (smooth) {
+    canvas.classList.remove('no-transition');
+  } else {
+    canvas.classList.add('no-transition');
+  }
+  canvas.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomLevel})`;
+  canvas.style.backgroundSize = `${24 * zoomLevel}px ${24 * zoomLevel}px`;
+  document.getElementById('zoomPercentage').textContent = Math.round(zoomLevel * 100) + '%';
+}
+
+function zoomIn() {
+  if (zoomLevel >= 2) return;
+  zoomLevel = Math.min(2, zoomLevel + 0.1);
+  applyZoom(true);
+}
+
+function zoomOut() {
+  if (zoomLevel <= 0.25) return;
+  zoomLevel = Math.max(0.25, zoomLevel - 0.1);
+  applyZoom(true);
+}
+
+function resetZoom() {
+  zoomLevel = 1;
+  panX = 0;
+  panY = 0;
+  applyZoom(true);
+}
+
+function fitToScreen() {
+  if (canvasPieces.length === 0) {
+    resetZoom();
+    return;
+  }
+
+  // Calculate bounding box of all pieces
+  let minX = Infinity, minY = Infinity;
+  let maxX = -Infinity, maxY = -Infinity;
+
+  canvasPieces.forEach(p => {
+    minX = Math.min(minX, p.x);
+    minY = Math.min(minY, p.y);
+    maxX = Math.max(maxX, p.x + 120);
+    maxY = Math.max(maxY, p.y + 120);
+  });
+
+  const padding = 40;
+  minX -= padding;
+  minY -= padding;
+  maxX += padding;
+  maxY += padding;
+
+  const contentWidth = maxX - minX;
+  const contentHeight = maxY - minY;
+
+  const containerRect = canvasContainer.getBoundingClientRect();
+  const scaleX = containerRect.width / contentWidth;
+  const scaleY = containerRect.height / contentHeight;
+
+  zoomLevel = Math.min(scaleX, scaleY, 2);
+  zoomLevel = Math.max(zoomLevel, 0.25);
+
+  panX = -minX * zoomLevel + (containerRect.width - contentWidth * zoomLevel) / 2;
+  panY = -minY * zoomLevel + (containerRect.height - contentHeight * zoomLevel) / 2;
+
+  applyZoom(true);
+}
+
+// ============================================================
+// ZOOM EVENT LISTENERS
+// ============================================================
+// Mouse wheel zoom (Ctrl + scroll or pinch)
+canvasContainer.addEventListener('wheel', e => {
+  if (!e.ctrlKey && !e.metaKey) return;
+  e.preventDefault();
+
+  const mousePos = screenToCanvas(e.clientX, e.clientY);
+  const delta = -e.deltaY;
+  const zoomFactor = delta > 0 ? 1.05 : 0.95;
+  const newZoom = Math.min(2, Math.max(0.25, zoomLevel * zoomFactor));
+
+  if (newZoom === zoomLevel) return;
+
+  // Zoom toward mouse position
+  const rect = canvasContainer.getBoundingClientRect();
+  const offsetX = e.clientX - rect.left;
+  const offsetY = e.clientY - rect.top;
+
+  panX = offsetX - mousePos.x * newZoom;
+  panY = offsetY - mousePos.y * newZoom;
+  zoomLevel = newZoom;
+
+  applyZoom(false);
+}, { passive: false });
+
+// Pan with middle mouse or Space + drag
+canvasContainer.addEventListener('mousedown', e => {
+  if (e.button === 1 || (e.button === 0 && e.shiftKey)) {
+    e.preventDefault();
+    isPanning = true;
+    panStartX = e.clientX;
+    panStartY = e.clientY;
+    lastPanX = panX;
+    lastPanY = panY;
+    canvasContainer.classList.add('panning');
+  }
+});
+
+document.addEventListener('mousemove', e => {
+  if (!isPanning) return;
+  const dx = e.clientX - panStartX;
+  const dy = e.clientY - panStartY;
+  panX = lastPanX + dx;
+  panY = lastPanY + dy;
+  applyZoom(false);
+});
+
+document.addEventListener('mouseup', e => {
+  if (isPanning && (e.button === 1 || (e.button === 0 && e.shiftKey))) {
+    isPanning = false;
+    canvasContainer.classList.remove('panning');
+  }
+});
+
+// Keyboard shortcuts
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey) {
+    if (e.key === '=' || e.key === '+') {
+      e.preventDefault();
+      zoomIn();
+    } else if (e.key === '-' || e.key === '_') {
+      e.preventDefault();
+      zoomOut();
+    } else if (e.key === '0') {
+      e.preventDefault();
+      resetZoom();
+    }
+  }
+});
 
 // ============================================================
 // UNDO / REDO SYSTEM
@@ -1158,9 +1391,9 @@ canvasContainer.addEventListener('drop', e => {
   e.preventDefault();
   if (!draggingFrom) return;
 
-  const rect = canvas.getBoundingClientRect();
-  const x = e.clientX - rect.left - 60;
-  const y = e.clientY - rect.top - 60;
+  const pos = screenToCanvas(e.clientX, e.clientY);
+  const x = pos.x - 60;
+  const y = pos.y - 60;
 
   addPieceToCanvas(draggingFrom.type, draggingFrom.name, draggingFrom.icon, x, y);
   draggingFrom = null;
@@ -1386,16 +1619,18 @@ function makeDraggable(el, piece) {
         e.target.classList.contains('delete-piece') ||
         e.target.classList.contains('piece-note')) return;
     isDragging = true;
-    offsetX = e.clientX - el.offsetLeft;
-    offsetY = e.clientY - el.offsetTop;
+    const pos = screenToCanvas(e.clientX, e.clientY);
+    offsetX = pos.x - piece.x;
+    offsetY = pos.y - piece.y;
     el.style.zIndex = 50;
     e.preventDefault();
   });
 
   document.addEventListener('mousemove', e => {
     if (!isDragging) return;
-    const newX = e.clientX - offsetX;
-    const newY = e.clientY - offsetY;
+    const pos = screenToCanvas(e.clientX, e.clientY);
+    const newX = pos.x - offsetX;
+    const newY = pos.y - offsetY;
     el.style.left = Math.max(0, newX) + 'px';
     el.style.top = Math.max(0, newY) + 'px';
     piece.x = Math.max(0, newX);
@@ -1431,9 +1666,9 @@ function startConnection(pieceId, side, e) {
   svg.appendChild(tempLine);
 
   const onMove = ev => {
-    const rect = canvas.getBoundingClientRect();
-    tempLine.setAttribute('x2', ev.clientX - rect.left);
-    tempLine.setAttribute('y2', ev.clientY - rect.top);
+    const pos = screenToCanvas(ev.clientX, ev.clientY);
+    tempLine.setAttribute('x2', pos.x);
+    tempLine.setAttribute('y2', pos.y);
   };
 
   const onUp = ev => {
@@ -1929,10 +2164,11 @@ function addCustomPiece() {
 
   const icon = TYPE_ICONS[type] || '\u2699';
 
-  // Place in center-ish of canvas
+  // Place in center-ish of canvas (accounting for zoom)
   const rect = canvasContainer.getBoundingClientRect();
-  const x = (rect.width / 2) - 60 + (Math.random() * 80 - 40);
-  const y = (rect.height / 2) - 60 + (Math.random() * 80 - 40);
+  const centerPos = screenToCanvas(rect.left + rect.width / 2, rect.top + rect.height / 2);
+  const x = centerPos.x - 60 + (Math.random() * 80 - 40);
+  const y = centerPos.y - 60 + (Math.random() * 80 - 40);
 
   // Add piece with custom category label override
   pushUndo();
@@ -2240,6 +2476,7 @@ function loadExample(key) {
 
 // Init
 updateFooter();
+applyZoom(false);
 </script>
 </body>
 </html>
