@@ -1,0 +1,2245 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Freedom — Constructor de Procesos</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: #F0EDEA;
+    color: #2D2A26;
+    height: 100vh;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* === LAYOUT === */
+  .app {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    grid-template-rows: 56px 1fr 48px;
+    height: 100vh;
+  }
+
+  /* === HEADER === */
+  .header {
+    grid-column: 1 / -1;
+    background: #FDFBF7;
+    border-bottom: 1px solid #E0DCD6;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+  }
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .logo {
+    font-weight: 800;
+    font-size: 15px;
+    letter-spacing: 0.5px;
+    color: #2D2A26;
+  }
+
+  .logo span { color: #8B8680; font-weight: 400; }
+
+  .header-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .btn {
+    padding: 6px 14px;
+    border-radius: 8px;
+    border: 1px solid #D4D0CA;
+    background: #FDFBF7;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    color: #5A5650;
+    transition: all 0.15s;
+  }
+
+  .btn:hover { background: #F0EDEA; border-color: #B8B3AC; }
+
+  .btn-primary {
+    background: #2D2A26;
+    color: #FDFBF7;
+    border-color: #2D2A26;
+  }
+
+  .btn-primary:hover { background: #454038; }
+
+  .btn-danger {
+    color: #C0392B;
+    border-color: #E8C4BF;
+  }
+
+  .btn-danger:hover { background: #FDF0EE; }
+
+  /* === SIDEBAR === */
+  .sidebar {
+    background: #FDFBF7;
+    border-right: 1px solid #E0DCD6;
+    overflow-y: auto;
+    padding: 16px 12px;
+  }
+
+  .sidebar::-webkit-scrollbar { width: 4px; }
+  .sidebar::-webkit-scrollbar-track { background: transparent; }
+  .sidebar::-webkit-scrollbar-thumb { background: #D4D0CA; border-radius: 4px; }
+
+  .category {
+    margin-bottom: 20px;
+  }
+
+  .category-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #8B8680;
+    padding: 0 8px 8px;
+  }
+
+  .pieces-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  /* === PIECE (card) === */
+  .piece {
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    cursor: grab;
+    position: relative;
+    transition: transform 0.15s, box-shadow 0.15s;
+    border: 1.5px solid;
+  }
+
+  .piece:hover {
+    transform: scale(1.04);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+  }
+
+  .piece:active { cursor: grabbing; }
+
+  .piece-category {
+    font-size: 8px;
+    font-weight: 600;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    opacity: 0.7;
+    text-align: center;
+  }
+
+  .piece-icon {
+    font-size: 26px;
+    line-height: 1;
+  }
+
+  .piece-name {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    text-align: center;
+  }
+
+  /* Piece on canvas - larger */
+  .canvas-piece-wrapper {
+    position: absolute;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 120px;
+  }
+
+  .canvas-piece-wrapper:hover { z-index: 50; }
+
+  .canvas-piece {
+    width: 120px;
+    height: 120px;
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: grab;
+    transition: box-shadow 0.15s;
+    border: 2px solid;
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .canvas-piece:hover {
+    box-shadow: 0 6px 24px rgba(0,0,0,0.15);
+  }
+
+  .canvas-piece:active { cursor: grabbing; }
+
+  .canvas-piece .piece-category {
+    font-size: 9px;
+    text-align: center;
+    width: 100%;
+  }
+
+  .canvas-piece .piece-icon {
+    font-size: 32px;
+  }
+
+  .canvas-piece .piece-name {
+    font-size: 11px;
+    text-align: center;
+    width: 100%;
+  }
+
+  .canvas-piece .delete-piece {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #C0392B;
+    color: white;
+    font-size: 12px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    border: 2px solid #FDFBF7;
+    line-height: 1;
+  }
+
+  .canvas-piece-wrapper:hover .delete-piece { display: flex; }
+
+  /* === NOTE below piece === */
+  .piece-note {
+    width: 140px;
+    margin-top: 4px;
+    background: #FDFBF7;
+    border: 1px solid #E0DCD6;
+    border-radius: 8px;
+    padding: 6px 8px;
+    font-family: 'Inter', sans-serif;
+    font-size: 10px;
+    line-height: 1.4;
+    color: #5A5650;
+    resize: none;
+    outline: none;
+    overflow: hidden;
+    min-height: 28px;
+    text-align: center;
+    cursor: text;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+  }
+
+  .piece-note::placeholder {
+    color: #C4C0BA;
+    font-style: italic;
+  }
+
+  .piece-note:focus {
+    border-color: #B8B3AC;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    background: #fff;
+  }
+
+  .piece-note:not(:focus):not(:placeholder-shown) {
+    background: #FDFBF7;
+  }
+
+  .piece-note:not(:focus):placeholder-shown {
+    opacity: 0;
+  }
+
+  .canvas-piece-wrapper:hover .piece-note {
+    opacity: 1;
+  }
+
+  /* === COLOR THEMES === */
+
+  /* Disparador - azul pastel */
+  .piece-disparador {
+    background: #DAE8F0;
+    border-color: #B5CDD9;
+    color: #1B3A4B;
+  }
+
+  /* Accion - verde pastel */
+  .piece-accion {
+    background: #D8E8D4;
+    border-color: #B0CDA8;
+    color: #2A4A24;
+  }
+
+  /* Control - naranja/melocotón */
+  .piece-control {
+    background: #F2E0C8;
+    border-color: #D9C4A4;
+    color: #6B4A1F;
+  }
+
+  /* Actor - lila gris */
+  .piece-actor {
+    background: #DFD5DF;
+    border-color: #C4B4C4;
+    color: #4A2E4A;
+  }
+
+  /* Resultado - rosa lila */
+  .piece-resultado {
+    background: #E0D0E0;
+    border-color: #C8B0C8;
+    color: #4A2050;
+  }
+
+  /* === CANVAS === */
+  .canvas-container {
+    position: relative;
+    overflow: hidden;
+    background: #F0EDEA;
+  }
+
+  .canvas {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    background-image:
+      radial-gradient(circle, #D4D0CA 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+
+  .canvas-empty {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    color: #B8B3AC;
+    pointer-events: none;
+  }
+
+  .canvas-empty-icon {
+    font-size: 48px;
+    margin-bottom: 12px;
+    opacity: 0.4;
+  }
+
+  .canvas-empty-text {
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .canvas-empty-sub {
+    font-size: 12px;
+    margin-top: 4px;
+    opacity: 0.7;
+  }
+
+  /* Connection lines */
+  .connection-line {
+    position: absolute;
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  /* === FOOTER === */
+  .footer {
+    grid-column: 1 / -1;
+    background: #FDFBF7;
+    border-top: 1px solid #E0DCD6;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    font-size: 11px;
+    color: #8B8680;
+  }
+
+  .piece-count {
+    display: flex;
+    gap: 12px;
+  }
+
+  .piece-count-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .piece-count-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+
+  /* === DRAG GHOST === */
+  .drag-ghost {
+    position: fixed;
+    pointer-events: none;
+    z-index: 1000;
+    opacity: 0.85;
+    transform: scale(1.05);
+    filter: drop-shadow(0 8px 24px rgba(0,0,0,0.2));
+  }
+
+  /* === SVG CONNECTIONS === */
+  #connections-svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  /* === CONNECTOR DOTS === */
+  .connector {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #FDFBF7;
+    border: 2px solid #8B8680;
+    cursor: crosshair;
+    z-index: 20;
+    display: none;
+    transition: background 0.1s;
+  }
+
+  .connector:hover {
+    background: #2D2A26;
+    border-color: #2D2A26;
+  }
+
+  .canvas-piece-wrapper:hover .connector { display: block; }
+
+  .connector-right { right: -7px; top: 50%; transform: translateY(-50%); }
+  .connector-left { left: -7px; top: 50%; transform: translateY(-50%); }
+
+  /* === TOOLTIP === */
+  .tooltip {
+    position: fixed;
+    background: #2D2A26;
+    color: #FDFBF7;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    pointer-events: none;
+    z-index: 100;
+    display: none;
+    white-space: nowrap;
+  }
+
+  /* Process name input */
+  .process-name {
+    background: transparent;
+    border: none;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    color: #2D2A26;
+    outline: none;
+    padding: 4px 0;
+    border-bottom: 1px dashed transparent;
+    width: 300px;
+  }
+
+  .process-name:focus {
+    border-bottom-color: #B8B3AC;
+  }
+
+  .process-name::placeholder {
+    color: #B8B3AC;
+  }
+
+  /* Export modal */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.4);
+    z-index: 500;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal-overlay.active { display: flex; }
+
+  .modal {
+    background: #FDFBF7;
+    border-radius: 16px;
+    padding: 24px;
+    max-width: 500px;
+    width: 90%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  }
+
+  .modal h3 {
+    font-size: 16px;
+    margin-bottom: 12px;
+  }
+
+  .modal pre {
+    background: #F0EDEA;
+    padding: 16px;
+    border-radius: 8px;
+    font-size: 12px;
+    overflow-x: auto;
+    max-height: 300px;
+    overflow-y: auto;
+    line-height: 1.5;
+  }
+
+  .modal .btn { margin-top: 12px; }
+
+  /* === EXAMPLES SECTION === */
+  .examples-divider {
+    height: 1px;
+    background: #E0DCD6;
+    margin: 16px 0 12px;
+  }
+
+  .example-card {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #F0EDEA;
+    border: 1px solid #E0DCD6;
+    cursor: pointer;
+    margin-bottom: 8px;
+    transition: all 0.15s;
+  }
+
+  .example-card:hover {
+    background: #E8E4DF;
+    border-color: #C4C0BA;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  }
+
+  .example-card:active { transform: translateY(0); }
+
+  .example-name {
+    font-size: 11px;
+    font-weight: 700;
+    color: #2D2A26;
+    margin-bottom: 3px;
+  }
+
+  .example-desc {
+    font-size: 9.5px;
+    color: #8B8680;
+    line-height: 1.35;
+  }
+
+  .example-tags {
+    display: flex;
+    gap: 4px;
+    margin-top: 6px;
+    flex-wrap: wrap;
+  }
+
+  .example-tag {
+    font-size: 8px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    text-transform: uppercase;
+  }
+
+  .example-tag-disparador { background: #DAE8F0; color: #1B3A4B; }
+  .example-tag-accion { background: #D8E8D4; color: #2A4A24; }
+  .example-tag-control { background: #F2E0C8; color: #6B4A1F; }
+  .example-tag-actor { background: #DFD5DF; color: #4A2E4A; }
+  .example-tag-resultado { background: #E0D0E0; color: #4A2050; }
+
+  /* === CUSTOM PIECE CREATOR === */
+  .custom-creator {
+    padding: 10px;
+    border-radius: 10px;
+    background: #F0EDEA;
+    border: 1px dashed #D4D0CA;
+  }
+
+  .custom-row {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+
+  .custom-select {
+    flex: 1;
+    padding: 6px 8px;
+    border: 1px solid #D4D0CA;
+    border-radius: 6px;
+    font-family: 'Inter', sans-serif;
+    font-size: 10px;
+    background: #FDFBF7;
+    color: #2D2A26;
+    outline: none;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%238B8680'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+    padding-right: 22px;
+  }
+
+  .custom-select:focus { border-color: #8B8680; }
+
+  .custom-input {
+    flex: 1;
+    padding: 6px 8px;
+    border: 1px solid #D4D0CA;
+    border-radius: 6px;
+    font-family: 'Inter', sans-serif;
+    font-size: 10px;
+    background: #FDFBF7;
+    color: #2D2A26;
+    outline: none;
+  }
+
+  .custom-input::placeholder { color: #C4C0BA; }
+  .custom-input:focus { border-color: #8B8680; }
+
+  .custom-btn {
+    width: 100%;
+    padding: 7px;
+    border-radius: 6px;
+    border: 1px solid #D4D0CA;
+    background: #FDFBF7;
+    font-family: 'Inter', sans-serif;
+    font-size: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    color: #5A5650;
+    transition: all 0.15s;
+    letter-spacing: 0.5px;
+  }
+
+  .custom-btn:hover {
+    background: #2D2A26;
+    color: #FDFBF7;
+    border-color: #2D2A26;
+  }
+
+  /* === UNDO/REDO BUTTONS === */
+  .btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+
+  #loadJsonInput:focus {
+    border-color: #8B8680;
+    background: #FDFBF7;
+  }
+
+  /* === INLINE EDIT ON CANVAS === */
+  .canvas-piece .piece-category,
+  .canvas-piece .piece-name {
+    cursor: default;
+    padding: 1px 4px;
+    border-radius: 4px;
+    transition: background 0.15s;
+  }
+
+  .canvas-piece .piece-category:hover,
+  .canvas-piece .piece-name:hover {
+    background: rgba(0,0,0,0.06);
+  }
+
+  .inline-edit-input {
+    font-family: 'Inter', sans-serif;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    text-align: center;
+    border: 1px solid rgba(0,0,0,0.2);
+    border-radius: 4px;
+    background: rgba(255,255,255,0.9);
+    outline: none;
+    padding: 1px 4px;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .inline-edit-input.edit-category {
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 1.2px;
+    opacity: 0.9;
+  }
+
+  .inline-edit-input.edit-name {
+    font-size: 11px;
+  }
+
+  .inline-edit-select {
+    font-family: 'Inter', sans-serif;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    text-align: center;
+    border: 1px solid rgba(0,0,0,0.2);
+    border-radius: 4px;
+    background: rgba(255,255,255,0.9);
+    outline: none;
+    padding: 2px 4px;
+    width: 100%;
+    box-sizing: border-box;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+
+  /* Color preview dot in select */
+  .custom-preview {
+    width: 100%;
+    height: 32px;
+    border-radius: 6px;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    border: 1.5px solid;
+    transition: all 0.2s;
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-left">
+      <div class="logo">FREEDOM <span>/ Constructor de Procesos</span></div>
+      <input type="text" class="process-name" placeholder="Nombre del proceso..." id="processName">
+    </div>
+    <div class="header-actions">
+      <button class="btn" onclick="undo()" id="undoBtn" title="Deshacer (Ctrl+Z)" disabled>&#8630; Deshacer</button>
+      <button class="btn" onclick="redo()" id="redoBtn" title="Rehacer (Ctrl+Y)" disabled>Rehacer &#8631;</button>
+      <button class="btn" onclick="openLoadModal()">Cargar</button>
+      <button class="btn btn-danger" onclick="clearCanvas()">Limpiar</button>
+      <button class="btn" onclick="exportProcess()">Exportar</button>
+      <button class="btn btn-primary" onclick="saveSnapshot()">Guardar</button>
+    </div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+
+    <!-- DISPARADORES -->
+    <div class="category">
+      <div class="category-label">Disparadores</div>
+      <div class="pieces-grid">
+        <div class="piece piece-disparador" draggable="true"
+             data-type="disparador" data-name="Entrada" data-icon="&#9993;">
+          <span class="piece-category">Disparador</span>
+          <span class="piece-icon">&#9993;</span>
+          <span class="piece-name">Entrada</span>
+        </div>
+        <div class="piece piece-disparador" draggable="true"
+             data-type="disparador" data-name="Tiempo" data-icon="&#9201;">
+          <span class="piece-category">Disparador</span>
+          <span class="piece-icon">&#9201;</span>
+          <span class="piece-name">Tiempo</span>
+        </div>
+        <div class="piece piece-disparador" draggable="true"
+             data-type="disparador" data-name="Cambio" data-icon="&#8635;">
+          <span class="piece-category">Disparador</span>
+          <span class="piece-icon">&#8635;</span>
+          <span class="piece-name">Cambio</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ACCIONES -->
+    <div class="category">
+      <div class="category-label">Acciones</div>
+      <div class="pieces-grid">
+        <div class="piece piece-accion" draggable="true"
+             data-type="accion" data-name="Procesar" data-icon="&#9881;">
+          <span class="piece-category">Acci&oacute;n</span>
+          <span class="piece-icon">&#9881;</span>
+          <span class="piece-name">Procesar</span>
+        </div>
+        <div class="piece piece-accion" draggable="true"
+             data-type="accion" data-name="Decidir" data-icon="&#10003;">
+          <span class="piece-category">Acci&oacute;n</span>
+          <span class="piece-icon">&#10003;</span>
+          <span class="piece-name">Decidir</span>
+        </div>
+        <div class="piece piece-accion" draggable="true"
+             data-type="accion" data-name="Comunicar" data-icon="&#9992;">
+          <span class="piece-category">Acci&oacute;n</span>
+          <span class="piece-icon">&#9992;</span>
+          <span class="piece-name">Comunicar</span>
+        </div>
+        <div class="piece piece-accion" draggable="true"
+             data-type="accion" data-name="Leer" data-icon="&#128065;">
+          <span class="piece-category">Acci&oacute;n</span>
+          <span class="piece-icon">&#128065;</span>
+          <span class="piece-name">Leer</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONTROL -->
+    <div class="category">
+      <div class="category-label">Control</div>
+      <div class="pieces-grid">
+        <div class="piece piece-control" draggable="true"
+             data-type="control" data-name="Regla" data-icon="&#9745;">
+          <span class="piece-category">Control</span>
+          <span class="piece-icon">&#9745;</span>
+          <span class="piece-name">Regla</span>
+        </div>
+        <div class="piece piece-control" draggable="true"
+             data-type="control" data-name="Excepci&oacute;n" data-icon="&#9888;">
+          <span class="piece-category">Control</span>
+          <span class="piece-icon">&#9888;</span>
+          <span class="piece-name">Excepci&oacute;n</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ACTORES -->
+    <div class="category">
+      <div class="category-label">Actores</div>
+      <div class="pieces-grid">
+        <div class="piece piece-actor" draggable="true"
+             data-type="actor" data-name="Humano" data-icon="&#128100;">
+          <span class="piece-category">Actor</span>
+          <span class="piece-icon">&#128100;</span>
+          <span class="piece-name">Humano</span>
+        </div>
+        <div class="piece piece-actor" draggable="true"
+             data-type="actor" data-name="Sistema" data-icon="&#128421;">
+          <span class="piece-category">Actor</span>
+          <span class="piece-icon">&#128421;</span>
+          <span class="piece-name">Sistema</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- RESULTADOS -->
+    <div class="category">
+      <div class="category-label">Resultados</div>
+      <div class="pieces-grid">
+        <div class="piece piece-resultado" draggable="true"
+             data-type="resultado" data-name="Documento" data-icon="&#128196;">
+          <span class="piece-category">Resultado</span>
+          <span class="piece-icon">&#128196;</span>
+          <span class="piece-name">Documento</span>
+        </div>
+        <div class="piece piece-resultado" draggable="true"
+             data-type="resultado" data-name="Estado" data-icon="&#127987;">
+          <span class="piece-category">Resultado</span>
+          <span class="piece-icon">&#127987;</span>
+          <span class="piece-name">Estado</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- CUSTOM PIECE -->
+    <div class="examples-divider"></div>
+    <div class="category">
+      <div class="category-label">Crear pieza</div>
+      <div class="custom-creator">
+        <div class="custom-preview piece-accion" id="customPreview">Vista previa</div>
+        <div class="custom-row">
+          <select class="custom-select" id="customType" onchange="updateCustomPreview()">
+            <option value="disparador">Disparador</option>
+            <option value="accion" selected>Acci&oacute;n</option>
+            <option value="control">Control</option>
+            <option value="actor">Actor</option>
+            <option value="resultado">Resultado</option>
+          </select>
+        </div>
+        <div class="custom-row">
+          <input class="custom-input" id="customCat" placeholder="Categor&iacute;a (arriba)" value="" oninput="updateCustomPreview()">
+        </div>
+        <div class="custom-row">
+          <input class="custom-input" id="customName" placeholder="Nombre (abajo)" value="" oninput="updateCustomPreview()">
+        </div>
+        <button class="custom-btn" onclick="addCustomPiece()">+ A&ntilde;adir al canvas</button>
+      </div>
+    </div>
+
+    <!-- EJEMPLOS -->
+    <div class="examples-divider"></div>
+    <div class="category">
+      <div class="category-label">Taller 13 Feb &mdash; Procesos del equipo</div>
+
+      <div class="example-card" onclick="loadExample('proceso_1')">
+        <div class="example-name">Alerta diferencias kg en recepcion</div>
+        <div class="example-desc">Amaya Uriarte &mdash; Administracion / Compras</div>
+        <div class="example-tags">
+          <span class="example-tag example-tag-disparador">2 disparadores</span>
+          <span class="example-tag example-tag-accion">11 acciones</span>
+          <span class="example-tag example-tag-control">4 controles</span>
+          <span class="example-tag example-tag-actor">1 actor</span>
+        </div>
+      </div>
+
+      <div class="example-card" onclick="loadExample('proceso_2')">
+        <div class="example-name">Revision Certificado Sanitario</div>
+        <div class="example-desc">Lucia Enciondo &mdash; Logistica / Documentacion</div>
+        <div class="example-tags">
+          <span class="example-tag example-tag-disparador">1 disparador</span>
+          <span class="example-tag example-tag-accion">3 acciones</span>
+          <span class="example-tag example-tag-control">1 control</span>
+        </div>
+      </div>
+
+      <div class="example-card" onclick="loadExample('proceso_3')">
+        <div class="example-name">Alta contenedores (Modulo Namibia - Modulo Newfish)</div>
+        <div class="example-desc">Lucia Enciondo &mdash; Logistica / Operaciones</div>
+        <div class="example-tags">
+          <span class="example-tag example-tag-disparador">2 disparadores</span>
+          <span class="example-tag example-tag-accion">5 acciones</span>
+        </div>
+      </div>
+
+      <div class="example-card" onclick="loadExample('proceso_4')">
+        <div class="example-name">Homologacion de proveedores (auditoria IFS)</div>
+        <div class="example-desc">Ana Cociu &mdash; Calidad</div>
+        <div class="example-tags">
+          <span class="example-tag example-tag-disparador">2 disparadores</span>
+          <span class="example-tag example-tag-accion">5 acciones</span>
+          <span class="example-tag example-tag-control">1 control</span>
+          <span class="example-tag example-tag-resultado">1 resultado</span>
+        </div>
+      </div>
+
+      <div class="example-card" onclick="loadExample('proceso_5')">
+        <div class="example-name">Asignacion de transportista</div>
+        <div class="example-desc">Ander Garcia &mdash; Logistica / Transporte</div>
+        <div class="example-tags">
+          <span class="example-tag example-tag-disparador">1 disparador</span>
+          <span class="example-tag example-tag-accion">5 acciones</span>
+        </div>
+      </div>
+
+      <div class="example-card" onclick="loadExample('proceso_6')">
+        <div class="example-name">Contratar seguro de cambio</div>
+        <div class="example-desc">Estefania Otero &mdash; Financiero / Tesoreria</div>
+        <div class="example-tags">
+          <span class="example-tag example-tag-disparador">1 disparador</span>
+          <span class="example-tag example-tag-accion">11 acciones</span>
+        </div>
+      </div>
+
+      <div class="example-card" onclick="loadExample('proceso_7')">
+        <div class="example-name">Peticion informacion Bancos</div>
+        <div class="example-desc">Carlos Marfull &mdash; Financiero / Banca</div>
+        <div class="example-tags">
+          <span class="example-tag example-tag-disparador">1 disparador</span>
+          <span class="example-tag example-tag-accion">9 acciones</span>
+          <span class="example-tag example-tag-resultado">2 resultados</span>
+        </div>
+      </div>
+
+      <div class="example-card" onclick="loadExample('proceso_8')">
+        <div class="example-name">Consulta laboral (permisos trabajadores)</div>
+        <div class="example-desc">Ana Nebreda &mdash; Recursos Humanos / Administracion</div>
+        <div class="example-tags">
+          <span class="example-tag example-tag-disparador">1 disparador</span>
+          <span class="example-tag example-tag-accion">3 acciones</span>
+          <span class="example-tag example-tag-control">1 control</span>
+          <span class="example-tag example-tag-actor">1 actor</span>
+          <span class="example-tag example-tag-resultado">2 resultados</span>
+        </div>
+      </div>
+
+      <div class="example-card" onclick="loadExample('proceso_9')">
+        <div class="example-name">Revision Tesoreria (conciliacion bancaria diaria)</div>
+        <div class="example-desc">Maria Mendez &mdash; Financiero / Tesoreria</div>
+        <div class="example-tags">
+          <span class="example-tag example-tag-disparador">2 disparadores</span>
+          <span class="example-tag example-tag-accion">4 acciones</span>
+          <span class="example-tag example-tag-resultado">1 resultado</span>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- CANVAS -->
+  <div class="canvas-container" id="canvasContainer">
+    <div class="canvas" id="canvas">
+      <svg id="connections-svg"></svg>
+      <div class="canvas-empty" id="canvasEmpty">
+        <div class="canvas-empty-icon">&#9881;</div>
+        <div class="canvas-empty-text">Arrastra piezas aqu&iacute; para construir tu proceso</div>
+        <div class="canvas-empty-sub">Conecta piezas arrastrando desde los puntos laterales</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="footer">
+    <div class="piece-count" id="pieceCount">
+      <span>0 piezas en el canvas</span>
+    </div>
+    <div>Freedom &mdash; Taller de Automatizaci&oacute;n</div>
+  </div>
+</div>
+
+<!-- TOOLTIP -->
+<div class="tooltip" id="tooltip"></div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <h3 id="modalTitle">Exportar proceso</h3>
+    <pre id="modalContent"></pre>
+    <div style="display:flex;gap:8px;">
+      <button class="btn" onclick="copyExport()">Copiar</button>
+      <button class="btn" onclick="closeModal()">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- LOAD MODAL -->
+<div class="modal-overlay" id="loadModal">
+  <div class="modal">
+    <h3>Cargar proceso</h3>
+    <p style="font-size:12px;color:#8B8680;margin-bottom:10px;">Pega el JSON exportado o carga un archivo .json</p>
+    <textarea id="loadJsonInput" style="width:100%;min-height:200px;max-height:400px;border:1px solid #D4D0CA;border-radius:8px;padding:12px;font-family:'Inter',monospace;font-size:11px;line-height:1.5;resize:vertical;background:#F0EDEA;color:#2D2A26;outline:none;" placeholder='Pega aqu&iacute; el JSON del proceso...'></textarea>
+    <div style="display:flex;gap:8px;margin-top:12px;">
+      <button class="btn btn-primary" onclick="loadFromPastedJson()">Cargar JSON</button>
+      <button class="btn" onclick="loadFromFile()">Desde archivo</button>
+      <button class="btn" onclick="closeLoadModal()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// STATE
+// ============================================================
+let canvasPieces = [];
+let connections = [];
+let idCounter = 0;
+let draggingFrom = null; // sidebar drag
+let drawingConnection = null; // connection drawing
+
+// Undo / Redo history
+let undoStack = [];
+let redoStack = [];
+const MAX_HISTORY = 50;
+
+const canvas = document.getElementById('canvas');
+const canvasContainer = document.getElementById('canvasContainer');
+const svg = document.getElementById('connections-svg');
+const emptyState = document.getElementById('canvasEmpty');
+
+// ============================================================
+// UNDO / REDO SYSTEM
+// ============================================================
+function getStateSnapshot() {
+  return JSON.stringify({
+    pieces: canvasPieces.map(p => ({...p})),
+    connections: connections.map(c => ({...c})),
+    idCounter,
+    processName: document.getElementById('processName').value
+  });
+}
+
+function pushUndo() {
+  undoStack.push(getStateSnapshot());
+  if (undoStack.length > MAX_HISTORY) undoStack.shift();
+  redoStack = []; // clear redo on new action
+  updateUndoRedoButtons();
+}
+
+function restoreState(snapshot) {
+  const state = JSON.parse(snapshot);
+
+  // Clear DOM
+  canvas.querySelectorAll('.canvas-piece-wrapper').forEach(el => el.remove());
+  svg.querySelectorAll('.conn-line, .conn-arrow').forEach(el => el.remove());
+
+  // Restore data
+  canvasPieces = state.pieces;
+  connections = state.connections;
+  idCounter = state.idCounter;
+  document.getElementById('processName').value = state.processName || '';
+
+  // Re-render
+  canvasPieces.forEach(p => renderCanvasPiece(p));
+  renderConnections();
+  updateFooter();
+  emptyState.style.display = canvasPieces.length ? 'none' : '';
+}
+
+function undo() {
+  if (undoStack.length === 0) return;
+  redoStack.push(getStateSnapshot());
+  const prev = undoStack.pop();
+  restoreState(prev);
+  updateUndoRedoButtons();
+}
+
+function redo() {
+  if (redoStack.length === 0) return;
+  undoStack.push(getStateSnapshot());
+  const next = redoStack.pop();
+  restoreState(next);
+  updateUndoRedoButtons();
+}
+
+function updateUndoRedoButtons() {
+  document.getElementById('undoBtn').disabled = undoStack.length === 0;
+  document.getElementById('redoBtn').disabled = redoStack.length === 0;
+}
+
+// ============================================================
+// SIDEBAR DRAG → CANVAS
+// ============================================================
+document.querySelectorAll('.sidebar .piece').forEach(piece => {
+  piece.addEventListener('dragstart', e => {
+    draggingFrom = {
+      type: piece.dataset.type,
+      name: piece.dataset.name,
+      icon: piece.dataset.icon
+    };
+    e.dataTransfer.effectAllowed = 'copy';
+    // ghost
+    const ghost = piece.cloneNode(true);
+    ghost.classList.add('drag-ghost');
+    ghost.style.width = '120px';
+    ghost.style.height = '120px';
+    document.body.appendChild(ghost);
+    e.dataTransfer.setDragImage(ghost, 60, 60);
+    setTimeout(() => ghost.remove(), 0);
+  });
+});
+
+canvasContainer.addEventListener('dragover', e => {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'copy';
+});
+
+canvasContainer.addEventListener('drop', e => {
+  e.preventDefault();
+  if (!draggingFrom) return;
+
+  const rect = canvas.getBoundingClientRect();
+  const x = e.clientX - rect.left - 60;
+  const y = e.clientY - rect.top - 60;
+
+  addPieceToCanvas(draggingFrom.type, draggingFrom.name, draggingFrom.icon, x, y);
+  draggingFrom = null;
+});
+
+// ============================================================
+// ADD PIECE TO CANVAS
+// ============================================================
+function addPieceToCanvas(type, name, icon, x, y, note) {
+  pushUndo();
+  const id = ++idCounter;
+  const piece = {
+    id, type, name, icon,
+    x: Math.max(0, x),
+    y: Math.max(0, y),
+    note: note || ''
+  };
+  canvasPieces.push(piece);
+  renderCanvasPiece(piece);
+  updateFooter();
+  emptyState.style.display = 'none';
+}
+
+function renderCanvasPiece(piece) {
+  // Wrapper holds card + note
+  const wrapper = document.createElement('div');
+  wrapper.className = 'canvas-piece-wrapper';
+  wrapper.dataset.pieceId = piece.id;
+  wrapper.style.left = piece.x + 'px';
+  wrapper.style.top = piece.y + 'px';
+
+  // Card
+  const card = document.createElement('div');
+  card.className = `canvas-piece piece-${piece.type}`;
+
+  const catLabel = piece.customCategory || getCategoryLabel(piece.type);
+  card.innerHTML = `
+    <span class="piece-category">${catLabel}</span>
+    <span class="piece-icon">${piece.icon}</span>
+    <span class="piece-name">${piece.name}</span>
+    <div class="delete-piece" onclick="removePiece(${piece.id})">&times;</div>
+    <div class="connector connector-left" data-piece-id="${piece.id}" data-side="left"></div>
+    <div class="connector connector-right" data-piece-id="${piece.id}" data-side="right"></div>
+  `;
+
+  // Note textarea
+  const note = document.createElement('textarea');
+  note.className = 'piece-note';
+  note.placeholder = 'Detalle...';
+  note.value = piece.note;
+  note.rows = 1;
+
+  // Auto-resize
+  const autoResize = () => {
+    note.style.height = 'auto';
+    note.style.height = note.scrollHeight + 'px';
+  };
+  note.addEventListener('input', () => {
+    piece.note = note.value;
+    autoResize();
+  });
+
+  // Prevent drag when typing in note
+  note.addEventListener('mousedown', e => e.stopPropagation());
+
+  // Initial resize if has content
+  setTimeout(autoResize, 0);
+
+  wrapper.appendChild(card);
+  wrapper.appendChild(note);
+
+  // Inline editing: double-click category to change type
+  const catSpan = card.querySelector('.piece-category');
+  catSpan.addEventListener('dblclick', e => {
+    e.stopPropagation();
+    startEditCategory(piece, card, catSpan);
+  });
+
+  // Inline editing: double-click name to rename
+  const nameSpan = card.querySelector('.piece-name');
+  nameSpan.addEventListener('dblclick', e => {
+    e.stopPropagation();
+    startEditName(piece, card, nameSpan);
+  });
+
+  // Make draggable on canvas (wrapper level)
+  makeDraggable(wrapper, piece);
+
+  // Connection drawing
+  card.querySelectorAll('.connector').forEach(conn => {
+    conn.addEventListener('mousedown', e => {
+      e.stopPropagation();
+      startConnection(piece.id, conn.dataset.side, e);
+    });
+  });
+
+  canvas.appendChild(wrapper);
+}
+
+function getCategoryLabel(type) {
+  const labels = {
+    disparador: 'Disparador',
+    accion: 'Acci\u00f3n',
+    control: 'Control',
+    actor: 'Actor',
+    resultado: 'Resultado'
+  };
+  return labels[type] || type;
+}
+
+// ============================================================
+// INLINE EDITING ON CANVAS
+// ============================================================
+function startEditCategory(piece, card, catSpan) {
+  const select = document.createElement('select');
+  select.className = 'inline-edit-select';
+
+  const types = ['disparador', 'accion', 'control', 'actor', 'resultado'];
+  const labels = {
+    disparador: 'Disparador',
+    accion: 'Acci\u00f3n',
+    control: 'Control',
+    actor: 'Actor',
+    resultado: 'Resultado'
+  };
+
+  types.forEach(t => {
+    const opt = document.createElement('option');
+    opt.value = t;
+    opt.textContent = labels[t];
+    if (t === piece.type) opt.selected = true;
+    select.appendChild(opt);
+  });
+
+  catSpan.replaceWith(select);
+  select.focus();
+
+  const finish = () => {
+    const newType = select.value;
+    const oldType = piece.type;
+
+    // Only push undo if type actually changed
+    if (newType !== oldType) pushUndo();
+
+    // Update piece data
+    piece.type = newType;
+    if (!piece.customCategory) {
+      piece.customCategory = null;
+    }
+
+    // Update card color class
+    card.classList.remove('piece-' + oldType);
+    card.classList.add('piece-' + newType);
+
+    // Recreate the span
+    const newSpan = document.createElement('span');
+    newSpan.className = 'piece-category';
+    newSpan.textContent = piece.customCategory || getCategoryLabel(newType);
+    newSpan.addEventListener('dblclick', e => {
+      e.stopPropagation();
+      startEditCategory(piece, card, newSpan);
+    });
+
+    select.replaceWith(newSpan);
+    updateFooter();
+  };
+
+  select.addEventListener('change', finish);
+  select.addEventListener('blur', finish);
+  select.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === 'Escape') finish();
+  });
+}
+
+function startEditName(piece, card, nameSpan) {
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.className = 'inline-edit-input edit-name';
+  input.value = piece.name;
+
+  nameSpan.replaceWith(input);
+  input.focus();
+  input.select();
+
+  const oldName = piece.name;
+  const finish = () => {
+    const newName = input.value.trim() || piece.name;
+    if (newName !== oldName) pushUndo();
+    piece.name = newName;
+
+    const newSpan = document.createElement('span');
+    newSpan.className = 'piece-name';
+    newSpan.textContent = newName;
+    newSpan.addEventListener('dblclick', e => {
+      e.stopPropagation();
+      startEditName(piece, card, newSpan);
+    });
+
+    input.replaceWith(newSpan);
+  };
+
+  input.addEventListener('blur', finish);
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') finish();
+    if (e.key === 'Escape') {
+      input.value = piece.name;
+      finish();
+    }
+  });
+  // Prevent drag while editing
+  input.addEventListener('mousedown', e => e.stopPropagation());
+}
+
+// ============================================================
+// DRAG PIECES ON CANVAS
+// ============================================================
+function makeDraggable(el, piece) {
+  let offsetX, offsetY, isDragging = false;
+
+  el.addEventListener('mousedown', e => {
+    // Don't drag when clicking note, connector, or delete
+    if (e.target.classList.contains('connector') ||
+        e.target.classList.contains('delete-piece') ||
+        e.target.classList.contains('piece-note')) return;
+    isDragging = true;
+    offsetX = e.clientX - el.offsetLeft;
+    offsetY = e.clientY - el.offsetTop;
+    el.style.zIndex = 50;
+    e.preventDefault();
+  });
+
+  document.addEventListener('mousemove', e => {
+    if (!isDragging) return;
+    const newX = e.clientX - offsetX;
+    const newY = e.clientY - offsetY;
+    el.style.left = Math.max(0, newX) + 'px';
+    el.style.top = Math.max(0, newY) + 'px';
+    piece.x = Math.max(0, newX);
+    piece.y = Math.max(0, newY);
+    renderConnections();
+  });
+
+  document.addEventListener('mouseup', () => {
+    if (isDragging) {
+      isDragging = false;
+      el.style.zIndex = 10;
+    }
+  });
+}
+
+// ============================================================
+// CONNECTIONS
+// ============================================================
+function startConnection(pieceId, side, e) {
+  drawingConnection = { fromId: pieceId, fromSide: side };
+
+  const tempLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+  tempLine.id = 'temp-line';
+  tempLine.setAttribute('stroke', '#8B8680');
+  tempLine.setAttribute('stroke-width', '2');
+  tempLine.setAttribute('stroke-dasharray', '6,4');
+
+  const fromPos = getConnectorPos(pieceId, side);
+  tempLine.setAttribute('x1', fromPos.x);
+  tempLine.setAttribute('y1', fromPos.y);
+  tempLine.setAttribute('x2', fromPos.x);
+  tempLine.setAttribute('y2', fromPos.y);
+  svg.appendChild(tempLine);
+
+  const onMove = ev => {
+    const rect = canvas.getBoundingClientRect();
+    tempLine.setAttribute('x2', ev.clientX - rect.left);
+    tempLine.setAttribute('y2', ev.clientY - rect.top);
+  };
+
+  const onUp = ev => {
+    document.removeEventListener('mousemove', onMove);
+    document.removeEventListener('mouseup', onUp);
+    tempLine.remove();
+
+    // Check if dropped on a connector
+    const target = document.elementFromPoint(ev.clientX, ev.clientY);
+    if (target && target.classList.contains('connector')) {
+      const toId = parseInt(target.dataset.pieceId);
+      const toSide = target.dataset.side;
+      if (toId !== pieceId) {
+        // Avoid duplicates
+        const exists = connections.some(c =>
+          (c.from === pieceId && c.to === toId) ||
+          (c.from === toId && c.to === pieceId)
+        );
+        if (!exists) {
+          pushUndo();
+          connections.push({
+            from: pieceId,
+            fromSide: side,
+            to: toId,
+            toSide: toSide
+          });
+          renderConnections();
+        }
+      }
+    }
+    drawingConnection = null;
+  };
+
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('mouseup', onUp);
+}
+
+function getConnectorPos(pieceId, side) {
+  const wrapper = canvas.querySelector(`.canvas-piece-wrapper[data-piece-id="${pieceId}"]`);
+  if (!wrapper) return { x: 0, y: 0 };
+  const x = side === 'right' ? wrapper.offsetLeft + 120 : wrapper.offsetLeft;
+  const y = wrapper.offsetTop + 60;
+  return { x, y };
+}
+
+function renderConnections() {
+  // Clear existing
+  svg.querySelectorAll('.conn-line').forEach(l => l.remove());
+  svg.querySelectorAll('.conn-arrow').forEach(l => l.remove());
+
+  connections.forEach(conn => {
+    const from = getConnectorPos(conn.from, conn.fromSide);
+    const to = getConnectorPos(conn.to, conn.toSide);
+
+    // Curved path
+    const dx = Math.abs(to.x - from.x) * 0.4;
+    const cx1 = conn.fromSide === 'right' ? from.x + dx : from.x - dx;
+    const cx2 = conn.toSide === 'left' ? to.x - dx : to.x + dx;
+    const d = `M ${from.x} ${from.y} C ${cx1} ${from.y}, ${cx2} ${to.y}, ${to.x} ${to.y}`;
+
+    // Invisible fat hit area for easy clicking
+    const hitArea = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    hitArea.setAttribute('d', d);
+    hitArea.setAttribute('stroke', 'transparent');
+    hitArea.setAttribute('stroke-width', '16');
+    hitArea.setAttribute('fill', 'none');
+    hitArea.style.pointerEvents = 'stroke';
+    hitArea.style.cursor = 'pointer';
+    hitArea.classList.add('conn-line');
+
+    // Visible path
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', d);
+    path.setAttribute('stroke', '#8B8680');
+    path.setAttribute('stroke-width', '2');
+    path.setAttribute('fill', 'none');
+    path.classList.add('conn-line');
+    path.style.pointerEvents = 'none';
+    path.dataset.connId = connections.indexOf(conn);
+
+    // Arrow
+    const angle = Math.atan2(to.y - from.y, to.x - from.x);
+    const arrowSize = 8;
+    const ax = to.x - arrowSize * Math.cos(angle - 0.4);
+    const ay = to.y - arrowSize * Math.sin(angle - 0.4);
+    const bx = to.x - arrowSize * Math.cos(angle + 0.4);
+    const by = to.y - arrowSize * Math.sin(angle + 0.4);
+
+    const arrow = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+    arrow.setAttribute('points', `${to.x},${to.y} ${ax},${ay} ${bx},${by}`);
+    arrow.setAttribute('fill', '#8B8680');
+    arrow.classList.add('conn-arrow');
+    arrow.style.pointerEvents = 'none';
+
+    // Hover: highlight line red
+    hitArea.addEventListener('mouseenter', () => {
+      path.setAttribute('stroke', '#C0392B');
+      path.setAttribute('stroke-width', '3');
+      arrow.setAttribute('fill', '#C0392B');
+    });
+    hitArea.addEventListener('mouseleave', () => {
+      path.setAttribute('stroke', '#8B8680');
+      path.setAttribute('stroke-width', '2');
+      arrow.setAttribute('fill', '#8B8680');
+    });
+
+    // Single click to remove
+    hitArea.addEventListener('click', () => {
+      pushUndo();
+      connections = connections.filter(c => c !== conn);
+      renderConnections();
+      updateFooter();
+    });
+
+    svg.appendChild(path);
+    svg.appendChild(arrow);
+    svg.appendChild(hitArea);
+  });
+}
+
+// ============================================================
+// REMOVE PIECE
+// ============================================================
+function removePiece(id) {
+  pushUndo();
+  canvasPieces = canvasPieces.filter(p => p.id !== id);
+  connections = connections.filter(c => c.from !== id && c.to !== id);
+  const el = canvas.querySelector(`.canvas-piece-wrapper[data-piece-id="${id}"]`);
+  if (el) el.remove();
+  renderConnections();
+  updateFooter();
+  if (canvasPieces.length === 0) emptyState.style.display = '';
+}
+
+// ============================================================
+// CLEAR CANVAS
+// ============================================================
+function clearCanvas() {
+  if (canvasPieces.length === 0) return;
+  if (!confirm('Limpiar todo el canvas?')) return;
+  pushUndo();
+  canvasPieces = [];
+  connections = [];
+  canvas.querySelectorAll('.canvas-piece-wrapper').forEach(el => el.remove());
+  svg.innerHTML = '';
+  emptyState.style.display = '';
+  updateFooter();
+}
+
+// ============================================================
+// FOOTER
+// ============================================================
+function updateFooter() {
+  const counts = {};
+  canvasPieces.forEach(p => {
+    counts[p.type] = (counts[p.type] || 0) + 1;
+  });
+
+  const colors = {
+    disparador: '#B5CDD9',
+    accion: '#B0CDA8',
+    control: '#D9C4A4',
+    actor: '#C4B4C4',
+    resultado: '#C8B0C8'
+  };
+
+  const labels = {
+    disparador: 'Disparadores',
+    accion: 'Acciones',
+    control: 'Controles',
+    actor: 'Actores',
+    resultado: 'Resultados'
+  };
+
+  let html = `<span>${canvasPieces.length} pieza${canvasPieces.length !== 1 ? 's' : ''} &middot; ${connections.length} conexi${connections.length !== 1 ? 'ones' : '\u00f3n'}</span>`;
+
+  Object.entries(counts).forEach(([type, count]) => {
+    html += `
+      <span class="piece-count-item">
+        <span class="piece-count-dot" style="background:${colors[type]}"></span>
+        ${count} ${labels[type]}
+      </span>
+    `;
+  });
+
+  document.getElementById('pieceCount').innerHTML = html;
+}
+
+// ============================================================
+// EXPORT
+// ============================================================
+function exportProcess() {
+  const name = document.getElementById('processName').value || 'Sin nombre';
+  const steps = canvasPieces.map(p => {
+    const step = {
+      id: p.id,
+      tipo: getCategoryLabel(p.type),
+      nombre: p.name
+    };
+    if (p.note) step.detalle = p.note;
+    return step;
+  });
+
+  const conns = connections.map(c => {
+    const fromP = canvasPieces.find(p => p.id === c.from);
+    const toP = canvasPieces.find(p => p.id === c.to);
+    return `${fromP?.name || '?'}${fromP?.note ? ' (' + fromP.note.split('\n')[0] + ')' : ''} \u2192 ${toP?.name || '?'}${toP?.note ? ' (' + toP.note.split('\n')[0] + ')' : ''}`;
+  });
+
+  const output = {
+    proceso: name,
+    fecha: new Date().toLocaleDateString('es-ES'),
+    piezas: steps,
+    flujo: conns,
+    resumen: {
+      total_piezas: canvasPieces.length,
+      conexiones: connections.length,
+      disparadores: canvasPieces.filter(p => p.type === 'disparador').length,
+      acciones: canvasPieces.filter(p => p.type === 'accion').length,
+      controles: canvasPieces.filter(p => p.type === 'control').length,
+      actores: canvasPieces.filter(p => p.type === 'actor').length,
+      resultados: canvasPieces.filter(p => p.type === 'resultado').length
+    }
+  };
+
+  document.getElementById('modalTitle').textContent = `Proceso: ${name}`;
+  document.getElementById('modalContent').textContent = JSON.stringify(output, null, 2);
+  document.getElementById('modal').classList.add('active');
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('active');
+}
+
+function copyExport() {
+  const text = document.getElementById('modalContent').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = event.target;
+    btn.textContent = 'Copiado!';
+    setTimeout(() => btn.textContent = 'Copiar', 1500);
+  });
+}
+
+// ============================================================
+// SAVE → download JSON file
+// ============================================================
+function saveSnapshot() {
+  const name = document.getElementById('processName').value || 'Sin nombre';
+  const data = {
+    name,
+    pieces: canvasPieces,
+    connections,
+    idCounter,
+    savedAt: new Date().toISOString()
+  };
+
+  const json = JSON.stringify(data, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `proceso-${name.toLowerCase().replace(/\s+/g, '-')}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+
+  // Also save to localStorage as backup
+  const saves = JSON.parse(localStorage.getItem('freedom-processes') || '[]');
+  saves.push(data);
+  localStorage.setItem('freedom-processes', JSON.stringify(saves));
+
+  // Visual feedback
+  const btn = event.target;
+  btn.textContent = 'Descargado!';
+  setTimeout(() => btn.textContent = 'Guardar', 1500);
+}
+
+// ============================================================
+// LOAD → from pasted JSON or file
+// ============================================================
+function openLoadModal() {
+  document.getElementById('loadJsonInput').value = '';
+  document.getElementById('loadModal').classList.add('active');
+  setTimeout(() => document.getElementById('loadJsonInput').focus(), 100);
+}
+
+function closeLoadModal() {
+  document.getElementById('loadModal').classList.remove('active');
+}
+
+function loadFromPastedJson() {
+  const raw = document.getElementById('loadJsonInput').value.trim();
+  if (!raw) {
+    document.getElementById('loadJsonInput').style.borderColor = '#C0392B';
+    setTimeout(() => document.getElementById('loadJsonInput').style.borderColor = '', 1500);
+    return;
+  }
+  try {
+    const data = JSON.parse(raw);
+    importProcessData(data);
+    closeLoadModal();
+  } catch (err) {
+    alert('JSON inv\u00e1lido. Comprueba el formato.');
+  }
+}
+
+function loadFromFile() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json';
+  input.addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const data = JSON.parse(ev.target.result);
+        importProcessData(data);
+        closeLoadModal();
+      } catch (err) {
+        alert('Error al cargar el archivo');
+      }
+    };
+    reader.readAsText(file);
+  });
+  input.click();
+}
+
+// Unified import: handles BOTH formats
+// 1) Save format: { name, pieces, connections, idCounter }
+// 2) Export format: { proceso, piezas[{id,tipo,nombre,detalle}], flujo[], resumen }
+function importProcessData(data) {
+  pushUndo();
+
+  // Clear current
+  canvasPieces = [];
+  connections = [];
+  canvas.querySelectorAll('.canvas-piece-wrapper').forEach(el => el.remove());
+  svg.innerHTML = '';
+
+  // Detect format
+  if (data.piezas) {
+    // === EXPORT FORMAT ===
+    document.getElementById('processName').value = data.proceso || '';
+
+    // Map tipo label → internal type
+    const typeMap = {
+      'disparador': 'disparador',
+      'acci\u00f3n': 'accion',
+      'accion': 'accion',
+      'acción': 'accion',
+      'control': 'control',
+      'actor': 'actor',
+      'resultado': 'resultado'
+    };
+
+    const defaultIcons = {
+      disparador: '\u2709',
+      accion: '\u2699',
+      control: '\u2611',
+      actor: '\uD83D\uDC64',
+      resultado: '\uD83D\uDCC4'
+    };
+
+    // Layout: auto-arrange in a grid
+    const spacing = 180;
+    const startX = 40;
+    const startY = 60;
+    const cols = Math.max(3, Math.ceil(Math.sqrt(data.piezas.length)));
+
+    data.piezas.forEach((p, i) => {
+      const tipo = typeMap[(p.tipo || '').toLowerCase()] || 'accion';
+      const col = i % cols;
+      const row = Math.floor(i / cols);
+
+      const piece = {
+        id: p.id || (i + 1),
+        type: tipo,
+        name: p.nombre || p.name || '?',
+        icon: defaultIcons[tipo] || '\u2699',
+        x: startX + col * spacing,
+        y: startY + row * spacing,
+        note: p.detalle || ''
+      };
+      canvasPieces.push(piece);
+      renderCanvasPiece(piece);
+    });
+
+    idCounter = Math.max(...canvasPieces.map(p => p.id), 0);
+
+    // Parse flujo to create connections
+    if (data.flujo && data.flujo.length > 0) {
+      data.flujo.forEach(line => {
+        // Format: "NombreA (detalle) → NombreB (detalle)"
+        const parts = line.split('\u2192').map(s => s.trim());
+        if (parts.length === 2) {
+          const fromName = parts[0].split('(')[0].trim();
+          const toName = parts[1].split('(')[0].trim();
+
+          // Find matching pieces (by name, take first match)
+          const fromPiece = canvasPieces.find(p => p.name === fromName);
+          const toPiece = canvasPieces.find(p => p.name === toName);
+
+          if (fromPiece && toPiece) {
+            // Avoid duplicates
+            const exists = connections.some(c =>
+              c.from === fromPiece.id && c.to === toPiece.id
+            );
+            if (!exists) {
+              connections.push({
+                from: fromPiece.id,
+                fromSide: 'right',
+                to: toPiece.id,
+                toSide: 'left'
+              });
+            }
+          }
+        }
+      });
+    }
+
+  } else {
+    // === SAVE FORMAT (native) ===
+    document.getElementById('processName').value = data.name || '';
+    idCounter = data.idCounter || 0;
+    (data.pieces || []).forEach(p => {
+      canvasPieces.push(p);
+      renderCanvasPiece(p);
+    });
+    connections = data.connections || [];
+  }
+
+  renderConnections();
+  updateFooter();
+  emptyState.style.display = canvasPieces.length ? 'none' : '';
+}
+
+// ============================================================
+// KEYBOARD SHORTCUTS
+// ============================================================
+document.addEventListener('keydown', e => {
+  // Ctrl/Cmd + Z - undo
+  if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) {
+    e.preventDefault();
+    undo();
+  }
+
+  // Ctrl/Cmd + Y or Ctrl/Cmd + Shift + Z - redo
+  if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || (e.key === 'z' && e.shiftKey) || (e.key === 'Z' && e.shiftKey))) {
+    e.preventDefault();
+    redo();
+  }
+
+  // Escape - close modals
+  if (e.key === 'Escape') {
+    closeModal();
+    closeLoadModal();
+  }
+});
+
+// ============================================================
+// CUSTOM PIECE CREATOR
+// ============================================================
+const TYPE_ICONS = {
+  disparador: '\u2B50',
+  accion: '\u2699',
+  control: '\u2611',
+  actor: '\uD83D\uDC64',
+  resultado: '\uD83C\uDFF3'
+};
+
+function updateCustomPreview() {
+  const type = document.getElementById('customType').value;
+  const cat = document.getElementById('customCat').value || getCategoryLabel(type);
+  const name = document.getElementById('customName').value || '...';
+  const preview = document.getElementById('customPreview');
+
+  // Remove all type classes, add current
+  preview.className = 'custom-preview piece-' + type;
+  preview.textContent = cat.toUpperCase() + ' \u00b7 ' + name.toUpperCase();
+}
+
+function addCustomPiece() {
+  const type = document.getElementById('customType').value;
+  const catInput = document.getElementById('customCat').value.trim();
+  const nameInput = document.getElementById('customName').value.trim();
+
+  if (!nameInput) {
+    document.getElementById('customName').focus();
+    document.getElementById('customName').style.borderColor = '#C0392B';
+    setTimeout(() => document.getElementById('customName').style.borderColor = '', 1500);
+    return;
+  }
+
+  const icon = TYPE_ICONS[type] || '\u2699';
+
+  // Place in center-ish of canvas
+  const rect = canvasContainer.getBoundingClientRect();
+  const x = (rect.width / 2) - 60 + (Math.random() * 80 - 40);
+  const y = (rect.height / 2) - 60 + (Math.random() * 80 - 40);
+
+  // Add piece with custom category label override
+  pushUndo();
+  const id = ++idCounter;
+  const piece = {
+    id, type,
+    name: nameInput,
+    icon,
+    x: Math.max(0, x),
+    y: Math.max(0, y),
+    note: '',
+    customCategory: catInput || null
+  };
+  canvasPieces.push(piece);
+  renderCanvasPiece(piece);
+  updateFooter();
+  emptyState.style.display = 'none';
+
+  // Reset inputs
+  document.getElementById('customName').value = '';
+  document.getElementById('customCat').value = '';
+  updateCustomPreview();
+}
+
+// ============================================================
+// EXAMPLES
+// ============================================================
+const EXAMPLES = {
+  proceso_1: {
+    name: 'Alerta diferencias kg en recepcion',
+    pieces: [
+      { id: 1, type: 'disparador', name: 'Entrada', icon: '\u2709', x: 40, y: 150, note: 'Correo Wild con factura' },
+      { id: 2, type: 'accion', name: 'Procesar', icon: '\u2699', x: 220, y: 150, note: 'Extraer n contenedor referencia, kg netos, arte pesca, establecimiento y precio de venta' },
+      { id: 3, type: 'accion', name: 'Procesar', icon: '\u2699', x: 400, y: 150, note: 'Sacar del modulo de Namibia para el contenedor de referencia. Extraer n contenedor referencia, kg netos, arte pesca, establecimiento y precio de venta' },
+      { id: 4, type: 'accion', name: 'Procesar', icon: '\u2699', x: 580, y: 150, note: 'Preparar comparativa para contenedor de referencia de kg netos y precio por establecimiento y arte de pesca' },
+      { id: 5, type: 'control', name: 'Regla', icon: '\u2611', x: 760, y: 40, note: 'Si no hay diferencia en EUR ni en kg' },
+      { id: 6, type: 'accion', name: 'Decidir', icon: '\u2713', x: 940, y: 70, note: 'Dar visto bueno a factura:\n1: EUR y kg son ok\n2: EUR ok, y diferencia en kg menor a 100kg' },
+      { id: 7, type: 'control', name: 'Regla', icon: '\u2611', x: 760, y: 180, note: 'Si hay diferencia en EUR' },
+      { id: 8, type: 'accion', name: 'Comunicar', icon: '\u2708', x: 940, y: 260, note: 'Responder correo proveedor detallando donde estan las diferencias de precios y en kg' },
+      { id: 9, type: 'control', name: 'Regla', icon: '\u2611', x: 760, y: 320, note: 'Si hay diferencia en kg:\n- si mayor a 100kg, comunicar\n- si menor de 100kg aceptar' },
+      { id: 10, type: 'actor', name: 'Humano', icon: '\uD83D\uDC64', x: 1120, y: 150, note: 'Gestion por parte de proveedor Wild Caught' },
+      { id: 11, type: 'disparador', name: 'Entrada', icon: '\u2709', x: 1300, y: 150, note: 'Correo Wild Caught con factura corregida (tras reclamacion)' },
+      { id: 12, type: 'accion', name: 'Procesar', icon: '\u2699', x: 1480, y: 150, note: 'Sacar producto del contenedor de referencia de Newfish del modulo de Namibia. Hacer una salida por numero de establecimiento' },
+      { id: 13, type: 'control', name: 'Excepci\u00f3n', icon: '\u26A0', x: 1660, y: 150, note: 'Si el establecimiento es el ER, no separar por arte de pesca' },
+      { id: 14, type: 'accion', name: 'Procesar', icon: '\u2699', x: 1840, y: 150, note: 'Hacer un pedido de compra en modulo de Newfish por salida del modulo de Namibia. Rellenar datos de: cabecera, lineas (kg y EUR) y costes segun la CT adjunta en pedidos de modulo de Namibia' },
+      { id: 15, type: 'accion', name: 'Procesar', icon: '\u2699', x: 2020, y: 150, note: 'Alta en almacen PEDIDO' },
+      { id: 16, type: 'accion', name: 'Procesar', icon: '\u2699', x: 2200, y: 70, note: 'Alta factura de compra (la que ha enviado Wild Caught al inicio) a partir del pedido de compra' },
+      { id: 17, type: 'accion', name: 'Procesar', icon: '\u2699', x: 2380, y: 150, note: 'Alta en almacen TRANSITO' },
+      { id: 18, type: 'accion', name: 'Procesar', icon: '\u2699', x: 2200, y: 260, note: 'Alta ficha de contenedor modulo Newfish' },
+    ],
+    connections: [
+      { from: 1, fromSide: 'right', to: 2, toSide: 'left' },
+      { from: 2, fromSide: 'right', to: 3, toSide: 'left' },
+      { from: 2, fromSide: 'right', to: 4, toSide: 'left' },
+      { from: 3, fromSide: 'right', to: 4, toSide: 'left' },
+      { from: 4, fromSide: 'right', to: 5, toSide: 'left' },
+      { from: 4, fromSide: 'right', to: 7, toSide: 'left' },
+      { from: 4, fromSide: 'right', to: 9, toSide: 'left' },
+      { from: 5, fromSide: 'right', to: 6, toSide: 'left' },
+      { from: 7, fromSide: 'right', to: 8, toSide: 'left' },
+      { from: 9, fromSide: 'right', to: 6, toSide: 'left' },
+      { from: 9, fromSide: 'right', to: 8, toSide: 'left' },
+      { from: 8, fromSide: 'right', to: 10, toSide: 'left' },
+      { from: 10, fromSide: 'right', to: 11, toSide: 'left' },
+      { from: 11, fromSide: 'right', to: 12, toSide: 'left' },
+      { from: 6, fromSide: 'right', to: 12, toSide: 'left' },
+      { from: 12, fromSide: 'right', to: 13, toSide: 'left' },
+      { from: 13, fromSide: 'right', to: 14, toSide: 'left' },
+      { from: 14, fromSide: 'right', to: 15, toSide: 'left' },
+      { from: 15, fromSide: 'right', to: 16, toSide: 'left' },
+      { from: 16, fromSide: 'right', to: 17, toSide: 'left' },
+      { from: 15, fromSide: 'right', to: 18, toSide: 'left' },
+      { from: 18, fromSide: 'right', to: 17, toSide: 'left' },
+    ],
+    idCounter: 18
+  },
+
+  proceso_2: {
+    name: 'Revision Certificado Sanitario',
+    pieces: [
+      { id: 1, type: 'disparador', name: 'Entrada', icon: '\u2709', x: 40, y: 150, note: 'Me llega un email del proveedor con la documentacion (en este caso el CS) para que lo revisemos' },
+      { id: 2, type: 'accion', name: 'Procesar', icon: '\u2699', x: 220, y: 150, note: 'Adjunto Certificado Sanitario para su chequeo' },
+      { id: 3, type: 'accion', name: 'Leer', icon: '\uD83D\uDC41', x: 400, y: 150, note: 'Comprobar si los datos son correctos:\nI.1 Consignee\nI.5 Shipper\nI.7 Pais origen\nI.9 Pais destino\nI.11 Lugar expedicion\nI.12 Lugar destino\nI.13 Lugar de carga\nI.14 Fecha y hora de salida\nI.15 Medio de transporte\nI.16 Punto de entrada\nI.18 Condiciones transporte\nI.19 Numero contenedor/precinto\nI.20 Certificado como\nI.22 Para el mercado interior\nI.24 Numero de bultos\nI.26 Peso Neto/bruto\nI.27 Descripcion de la mercancia\n\n- Comprobar que el modelo de CS es correcto\n- Comprobar que todas las hojas estan firmadas, selladas por el veterinario, selladas por la autoridad\n- Confirmar que la fecha de firma del CS es anterior/igual a la fecha de salida del contenedor\n- Fecha sello autoridad igual a fecha firma documento' },
+      { id: 4, type: 'control', name: 'Regla', icon: '\u2611', x: 580, y: 150, note: 'Si hay errores en el CS o si todo esta correcto' },
+      { id: 5, type: 'accion', name: 'Comunicar', icon: '\u2708', x: 760, y: 150, note: 'Si hay errores: comunicar los errores a origen para su correccion.\nSi OK: enviamos a nuestros agentes/clientes para un segundo chequeo' },
+    ],
+    connections: [
+      { from: 1, fromSide: 'right', to: 2, toSide: 'left' },
+      { from: 2, fromSide: 'right', to: 3, toSide: 'left' },
+      { from: 3, fromSide: 'right', to: 4, toSide: 'left' },
+      { from: 4, fromSide: 'right', to: 5, toSide: 'left' },
+      { from: 4, fromSide: 'right', to: 5, toSide: 'left' },
+    ],
+    idCounter: 5
+  },
+
+  proceso_3: {
+    name: 'Alta contenedores (Modulo Namibia - Modulo Newfish)',
+    pieces: [
+      { id: 1, type: 'disparador', name: 'Entrada', icon: '\u2709', x: 40, y: 70, note: 'Nos entra un email con la actualizacion de las cargas en Namibia (Loading Sheet)' },
+      { id: 2, type: 'disparador', name: 'Entrada', icon: '\u2709', x: 40, y: 260, note: 'Nos entran las facturas del barco/proveedor que ha entrado a puerto, CAR-T8' },
+      { id: 3, type: 'accion', name: 'Leer', icon: '\uD83D\uDC41', x: 220, y: 150, note: 'Confirmo que contenedores se han completado con esta ultima carga del CAR-T8' },
+      { id: 4, type: 'accion', name: 'Procesar', icon: '\u2699', x: 400, y: 150, note: 'Nos metemos en el modulo de Namibia, en Compras, en Compras en Logistica' },
+      { id: 5, type: 'accion', name: 'Procesar', icon: '\u2699', x: 580, y: 150, note: 'Una vez Fani las pague, las tenemos que dar de alta en el modulo de Namibia' },
+      { id: 6, type: 'accion', name: 'Procesar', icon: '\u2699', x: 760, y: 150, note: 'Sacamos el producto de Namibia al modulo de Newfish' },
+      { id: 7, type: 'accion', name: 'Procesar', icon: '\u2699', x: 940, y: 150, note: 'Vamos al modulo NF, ahora tenemos que crear pedido de compra de cada proveedor' },
+    ],
+    connections: [
+      { from: 1, fromSide: 'right', to: 3, toSide: 'left' },
+      { from: 2, fromSide: 'right', to: 4, toSide: 'left' },
+      { from: 3, fromSide: 'right', to: 4, toSide: 'left' },
+      { from: 4, fromSide: 'right', to: 5, toSide: 'left' },
+      { from: 5, fromSide: 'right', to: 6, toSide: 'left' },
+      { from: 6, fromSide: 'right', to: 7, toSide: 'left' },
+    ],
+    idCounter: 7
+  },
+
+  proceso_4: {
+    name: 'Homologacion de proveedores (auditoria IFS)',
+    pieces: [
+      { id: 1, type: 'accion', name: 'Comunicar', icon: '\u2708', x: 40, y: 150, note: 'Enviar por mail la documentacion a cumplimentar a cada proveedor (inicio del proceso de homologacion)' },
+      { id: 2, type: 'disparador', name: 'Tiempo', icon: '\u23F1', x: 220, y: 70, note: 'Recordatorios a los proveedores que no han contestado' },
+      { id: 3, type: 'disparador', name: 'Entrada', icon: '\u2709', x: 400, y: 150, note: 'Recibo respuesta de un proveedor con la documentacion de homologacion - WILD CAUGHT' },
+      { id: 4, type: 'accion', name: 'Leer', icon: '\uD83D\uDC41', x: 580, y: 150, note: 'Comprobar la informacion recibida' },
+      { id: 5, type: 'control', name: 'Regla', icon: '\u2611', x: 760, y: 150, note: '- que esten todos los puntos rellenados de los cuestionarios\n- que esten los cuestionarios firmados y sellados y con fecha\n- que hayan adjuntado todos los documentos solicitados\n- Si hay certificado GFSI revisar fecha de caducidad' },
+      { id: 6, type: 'accion', name: 'Procesar', icon: '\u2699', x: 940, y: 150, note: 'Archivo la documentacion recibida en el archivo creado para esta empresa' },
+      { id: 7, type: 'accion', name: 'Comunicar', icon: '\u2708', x: 1120, y: 70, note: 'Informar al proveedor sobre los documentos que no estan bien cumplimentados' },
+      { id: 8, type: 'accion', name: 'Comunicar', icon: '\u2708', x: 1120, y: 260, note: 'Informo al proveedor que la documentacion enviada es correcta' },
+      { id: 9, type: 'resultado', name: 'Estado', icon: '\uD83C\uDFF3', x: 1300, y: 150, note: 'Doy el Ok a la homologacion' },
+    ],
+    connections: [
+      { from: 1, fromSide: 'right', to: 3, toSide: 'left' },
+      { from: 1, fromSide: 'right', to: 2, toSide: 'left' },
+      { from: 2, fromSide: 'right', to: 3, toSide: 'left' },
+      { from: 3, fromSide: 'right', to: 4, toSide: 'left' },
+      { from: 4, fromSide: 'right', to: 5, toSide: 'left' },
+      { from: 5, fromSide: 'right', to: 6, toSide: 'left' },
+      { from: 6, fromSide: 'right', to: 7, toSide: 'left' },
+      { from: 6, fromSide: 'right', to: 8, toSide: 'left' },
+      { from: 7, fromSide: 'right', to: 3, toSide: 'left' },
+      { from: 8, fromSide: 'right', to: 9, toSide: 'left' },
+    ],
+    idCounter: 9
+  },
+
+  proceso_5: {
+    name: 'Asignacion de transportista',
+    pieces: [
+      { id: 1, type: 'disparador', name: 'Entrada', icon: '\u2709', x: 40, y: 150, note: 'Nueva reserva de venta creada por un comercial' },
+      { id: 2, type: 'accion', name: 'Leer', icon: '\uD83D\uDC41', x: 220, y: 150, note: 'Consultar cuantos numeros de pallets vamos a cargar' },
+      { id: 3, type: 'accion', name: 'Procesar', icon: '\u2699', x: 400, y: 150, note: 'Con el resultado anterior de numero de pallets y transportista habitual entrar en el cuadradito verde TARIFAS' },
+      { id: 4, type: 'accion', name: 'Decidir', icon: '\u2713', x: 580, y: 150, note: 'Mostrar precio (en el excel o pdf coger cifra en la tabla entre destino y numero de palets)' },
+      { id: 5, type: 'accion', name: 'Comunicar', icon: '\u2708', x: 760, y: 150, note: 'Comunicar precio al comercial' },
+      { id: 6, type: 'accion', name: 'Decidir', icon: '\u2713', x: 940, y: 150, note: 'Registrar en el pedido de venta numero de pallets y precio EUR/pallet' },
+    ],
+    connections: [
+      { from: 1, fromSide: 'right', to: 2, toSide: 'left' },
+      { from: 2, fromSide: 'right', to: 3, toSide: 'left' },
+      { from: 3, fromSide: 'right', to: 4, toSide: 'left' },
+      { from: 4, fromSide: 'right', to: 5, toSide: 'left' },
+      { from: 5, fromSide: 'right', to: 6, toSide: 'left' },
+    ],
+    idCounter: 6
+  },
+
+  proceso_6: {
+    name: 'Contratar seguro de cambio',
+    pieces: [
+      { id: 1, type: 'disparador', name: 'Entrada', icon: '\u2709', x: 40, y: 150, note: 'Recibir un email desde Dep.comercial con solicitud de seguro de cambio' },
+      { id: 2, type: 'accion', name: 'Procesar', icon: '\u2699', x: 220, y: 150, note: 'Confirmar la informacion con Logistica: fechas, importes, formas de pago' },
+      { id: 3, type: 'accion', name: 'Comunicar', icon: '\u2708', x: 400, y: 150, note: 'Enviar via email los datos del Dep.comercial contrastados con Dep.Logistica y solicitar asesoria con empresa Metix via email' },
+      { id: 4, type: 'accion', name: 'Procesar', icon: '\u2699', x: 580, y: 70, note: 'Analizar posibles lineas bancarias de financiacion y elegir entidades bancarias segun precio y linea de financiacion' },
+      { id: 5, type: 'accion', name: 'Procesar', icon: '\u2699', x: 580, y: 260, note: 'Confirmar con institucion oficial el tipo de cambio objetivo que nos piden desde comercial y ver si es realista' },
+      { id: 6, type: 'accion', name: 'Procesar', icon: '\u2699', x: 760, y: 150, note: 'Hacer simulaciones de contratacion de seguros de cambio' },
+      { id: 7, type: 'accion', name: 'Leer', icon: '\uD83D\uDC41', x: 940, y: 150, note: 'Recibir la recomendacion de la asesoria' },
+      { id: 8, type: 'accion', name: 'Decidir', icon: '\u2713', x: 1120, y: 150, note: 'Decidir el seguro a contratar' },
+      { id: 9, type: 'accion', name: 'Procesar', icon: '\u2699', x: 1300, y: 150, note: 'Contratar el seguro' },
+      { id: 10, type: 'accion', name: 'Comunicar', icon: '\u2708', x: 1480, y: 150, note: 'Informar del seguro contratado al Dep.Comercial' },
+      { id: 11, type: 'accion', name: 'Procesar', icon: '\u2699', x: 1660, y: 150, note: 'Actualizar el fichero de las operaciones de los seguros' },
+      { id: 12, type: 'accion', name: 'Comunicar', icon: '\u2708', x: 1840, y: 150, note: 'Enviar el fichero actualizado a la empresa asesora' },
+    ],
+    connections: [
+      { from: 1, fromSide: 'right', to: 2, toSide: 'left' },
+      { from: 2, fromSide: 'right', to: 3, toSide: 'left' },
+      { from: 3, fromSide: 'right', to: 4, toSide: 'left' },
+      { from: 3, fromSide: 'right', to: 5, toSide: 'left' },
+      { from: 4, fromSide: 'right', to: 6, toSide: 'left' },
+      { from: 5, fromSide: 'right', to: 6, toSide: 'left' },
+      { from: 6, fromSide: 'right', to: 7, toSide: 'left' },
+      { from: 7, fromSide: 'right', to: 8, toSide: 'left' },
+      { from: 8, fromSide: 'right', to: 9, toSide: 'left' },
+      { from: 9, fromSide: 'right', to: 10, toSide: 'left' },
+      { from: 10, fromSide: 'right', to: 11, toSide: 'left' },
+      { from: 11, fromSide: 'right', to: 12, toSide: 'left' },
+    ],
+    idCounter: 12
+  },
+
+  proceso_7: {
+    name: 'Peticion informacion Bancos',
+    pieces: [
+      { id: 1, type: 'disparador', name: 'Entrada', icon: '\u2709', x: 40, y: 150, note: 'BANCO solicita informacion para NUEVA FINANCIACION y VISITA PARA NEGOCIAR' },
+      { id: 2, type: 'accion', name: 'Leer', icon: '\uD83D\uDC41', x: 220, y: 150, note: 'Entender que necesitan y cuando:\n- Cierre contable\n- pool bancario\n- impuestos\n- certificados a corriente con hacienda' },
+      { id: 3, type: 'accion', name: 'Procesar', icon: '\u2699', x: 400, y: 70, note: 'Detallar la informacion solicitada y clasificar entre recurrente o no' },
+      { id: 4, type: 'accion', name: 'Procesar', icon: '\u2699', x: 580, y: 40, note: 'Info que requiere analisis. Financiero - analisis y ajustes = pool + cierre' },
+      { id: 5, type: 'resultado', name: 'Documento', icon: '\uD83D\uDCC4', x: 580, y: 180, note: 'Docs recurrentes - buscar en carpeta y adjuntar' },
+      { id: 6, type: 'accion', name: 'Procesar', icon: '\u2699', x: 400, y: 260, note: 'Analizar que tipo de financiacion queremos y decidir si nos reunimos con ellos' },
+      { id: 7, type: 'accion', name: 'Decidir', icon: '\u2713', x: 580, y: 320, note: 'Cerramos reunion con ellos y buscar disponibilidad' },
+      { id: 8, type: 'accion', name: 'Comunicar', icon: '\u2708', x: 760, y: 40, note: 'Comunicar a Andres y resto de financiero' },
+      { id: 9, type: 'accion', name: 'Comunicar', icon: '\u2708', x: 760, y: 180, note: 'Comunicar al banco' },
+      { id: 10, type: 'accion', name: 'Procesar', icon: '\u2699', x: 940, y: 70, note: 'Estrategia + reunion' },
+      { id: 11, type: 'accion', name: 'Comunicar', icon: '\u2708', x: 760, y: 320, note: 'Enviar mail al banco y dar respuestas Q&A' },
+      { id: 12, type: 'resultado', name: 'Documento', icon: '\uD83D\uDCC4', x: 940, y: 260, note: 'Version final de pool y cierre contable' },
+    ],
+    connections: [
+      { from: 1, fromSide: 'right', to: 2, toSide: 'left' },
+      { from: 2, fromSide: 'right', to: 3, toSide: 'left' },
+      { from: 2, fromSide: 'right', to: 6, toSide: 'left' },
+      { from: 3, fromSide: 'right', to: 4, toSide: 'left' },
+      { from: 3, fromSide: 'right', to: 5, toSide: 'left' },
+      { from: 6, fromSide: 'right', to: 7, toSide: 'left' },
+      { from: 7, fromSide: 'right', to: 8, toSide: 'left' },
+      { from: 7, fromSide: 'right', to: 9, toSide: 'left' },
+      { from: 8, fromSide: 'right', to: 10, toSide: 'left' },
+      { from: 9, fromSide: 'right', to: 10, toSide: 'left' },
+      { from: 4, fromSide: 'right', to: 12, toSide: 'left' },
+      { from: 5, fromSide: 'right', to: 11, toSide: 'left' },
+      { from: 11, fromSide: 'right', to: 12, toSide: 'left' },
+    ],
+    idCounter: 12
+  },
+
+  proceso_8: {
+    name: 'Consulta laboral (permisos trabajadores)',
+    pieces: [
+      { id: 1, type: 'disparador', name: 'Entrada', icon: '\u2709', x: 40, y: 150, note: 'Recibo un mail de una trabajadora consultando cuantos dias le corresponden por Parto de hermana' },
+      { id: 2, type: 'accion', name: 'Leer', icon: '\uD83D\uDC41', x: 220, y: 70, note: 'Reviso el Convenio que nos aplica: Convenio de oficinas y despachos de Vizcaya' },
+      { id: 3, type: 'control', name: 'Regla', icon: '\u2611', x: 400, y: 70, note: 'Reviso el Articulo 16 - punto b)' },
+      { id: 4, type: 'accion', name: 'Procesar', icon: '\u2699', x: 220, y: 260, note: 'Mando un mail a nuestra Asesoria Laboral con la consulta' },
+      { id: 5, type: 'actor', name: 'Humano', icon: '\uD83D\uDC64', x: 400, y: 260, note: 'Me llama la asesora y me aclara que permiso aplicar' },
+      { id: 6, type: 'resultado', name: 'Documento', icon: '\uD83D\uDCC4', x: 580, y: 150, note: 'Redacto la respuesta a la trabajadora' },
+      { id: 7, type: 'accion', name: 'Comunicar', icon: '\u2708', x: 760, y: 150, note: 'Envio mail de respuesta a la trabajadora' },
+      { id: 8, type: 'resultado', name: 'Estado', icon: '\uD83C\uDFF3', x: 940, y: 150, note: 'Pendiente respuesta de la trabajadora' },
+    ],
+    connections: [
+      { from: 1, fromSide: 'right', to: 2, toSide: 'left' },
+      { from: 2, fromSide: 'right', to: 3, toSide: 'left' },
+      { from: 3, fromSide: 'right', to: 6, toSide: 'left' },
+      { from: 1, fromSide: 'right', to: 4, toSide: 'left' },
+      { from: 4, fromSide: 'right', to: 5, toSide: 'left' },
+      { from: 5, fromSide: 'right', to: 6, toSide: 'left' },
+      { from: 6, fromSide: 'right', to: 7, toSide: 'left' },
+      { from: 7, fromSide: 'right', to: 8, toSide: 'left' },
+    ],
+    idCounter: 8
+  },
+
+  proceso_9: {
+    name: 'Revision Tesoreria (conciliacion bancaria diaria)',
+    pieces: [
+      { id: 1, type: 'disparador', name: 'Tiempo', icon: '\u23F1', x: 40, y: 150, note: 'Todos los dias a las 8h' },
+      { id: 2, type: 'disparador', name: 'Entrada', icon: '\u2709', x: 220, y: 150, note: 'Revision de las previsiones de tesoreria' },
+      { id: 3, type: 'accion', name: 'Procesar', icon: '\u2699', x: 400, y: 150, note: 'Entrar en la web de todos los bancos' },
+      { id: 4, type: 'accion', name: 'Procesar', icon: '\u2699', x: 580, y: 150, note: 'Seleccionar en negrita en el Excel el dia en el que lo estoy conciliando' },
+      { id: 5, type: 'accion', name: 'Leer', icon: '\uD83D\uDC41', x: 760, y: 150, note: 'Comprobar que el saldo del dia de cada uno de los bancos coincide con el saldo del Excel' },
+      { id: 6, type: 'accion', name: 'Procesar', icon: '\u2699', x: 940, y: 70, note: 'Si no coincide: apuntar todos los movimientos en el Excel y si son cobros hay que contabilizarlos en nuestra RP ALTAI' },
+      { id: 7, type: 'resultado', name: 'Estado', icon: '\uD83C\uDFF3', x: 940, y: 260, note: 'Si coincide: no hacer nada. Conciliacion completada' },
+    ],
+    connections: [
+      { from: 1, fromSide: 'right', to: 2, toSide: 'left' },
+      { from: 2, fromSide: 'right', to: 3, toSide: 'left' },
+      { from: 3, fromSide: 'right', to: 4, toSide: 'left' },
+      { from: 4, fromSide: 'right', to: 5, toSide: 'left' },
+      { from: 5, fromSide: 'right', to: 6, toSide: 'left' },
+      { from: 5, fromSide: 'right', to: 7, toSide: 'left' },
+    ],
+    idCounter: 7
+  }
+};
+
+function loadExample(key) {
+  const ex = EXAMPLES[key];
+  if (!ex) return;
+
+  // Clear current
+  canvasPieces = [];
+  connections = [];
+  canvas.querySelectorAll('.canvas-piece-wrapper').forEach(el => el.remove());
+  svg.innerHTML = '';
+
+  // Load
+  document.getElementById('processName').value = ex.name;
+  idCounter = ex.idCounter;
+  ex.pieces.forEach(p => {
+    const piece = { ...p };
+    canvasPieces.push(piece);
+    renderCanvasPiece(piece);
+  });
+  connections = ex.connections.map(c => ({ ...c }));
+  renderConnections();
+  updateFooter();
+  emptyState.style.display = 'none';
+}
+
+// Init
+updateFooter();
+</script>
+</body>
+</html>
