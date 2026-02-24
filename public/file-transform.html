@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Freedom — Transformacion de Archivos</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: #F0EDEA;
+    color: #2D2A26;
+    min-height: 100vh;
+  }
+
+  /* === HEADER === */
+  .header {
+    background: #FDFBF7;
+    border-bottom: 1px solid #E0DCD6;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    height: 56px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .header-left { display: flex; align-items: center; gap: 16px; }
+  .logo { font-weight: 800; font-size: 15px; letter-spacing: 0.5px; }
+  .logo span { color: #8B8680; font-weight: 400; }
+
+  .header-nav { display: flex; gap: 4px; }
+  .nav-btn {
+    padding: 6px 14px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    color: #8B8680;
+    transition: all 0.15s;
+  }
+  .nav-btn:hover { background: #F0EDEA; color: #5A5650; }
+  .nav-btn.active { background: #2D2A26; color: #FDFBF7; }
+
+  /* === LAYOUT === */
+  .app {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    height: calc(100vh - 56px);
+  }
+
+  /* === SIDEBAR === */
+  .sidebar {
+    background: #FDFBF7;
+    border-right: 1px solid #E0DCD6;
+    overflow-y: auto;
+    padding: 16px 12px;
+  }
+  .sidebar::-webkit-scrollbar { width: 4px; }
+  .sidebar::-webkit-scrollbar-track { background: transparent; }
+  .sidebar::-webkit-scrollbar-thumb { background: #D4D0CA; border-radius: 4px; }
+
+  .section-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #8B8680;
+    margin-bottom: 10px;
+    padding: 0 8px;
+  }
+
+  .process-card {
+    padding: 10px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.15s;
+    margin-bottom: 4px;
+    border: 1.5px solid transparent;
+  }
+  .process-card:hover { background: #F0EDEA; }
+  .process-card.active {
+    background: #E8E4DF;
+    border-color: #2D2A26;
+  }
+
+  .pc-header { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .pc-id {
+    font-size: 10px;
+    font-weight: 700;
+    background: #2D2A26;
+    color: #FDFBF7;
+    padding: 2px 6px;
+    border-radius: 4px;
+    min-width: 28px;
+    text-align: center;
+  }
+  .pc-name { font-size: 12px; font-weight: 600; line-height: 1.3; }
+  .pc-meta { font-size: 10px; color: #8B8680; padding-left: 36px; }
+  .pc-badge {
+    display: inline-block;
+    font-size: 9px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 4px;
+    margin-left: 4px;
+  }
+  .badge-alta { background: #D4EDDA; color: #155724; }
+  .badge-media { background: #FFF3CD; color: #856404; }
+  .badge-baja { background: #F8D7DA; color: #721C24; }
+
+  /* === MAIN CONTENT === */
+  .main {
+    overflow-y: auto;
+    padding: 24px 32px;
+  }
+  .main::-webkit-scrollbar { width: 6px; }
+  .main::-webkit-scrollbar-thumb { background: #D4D0CA; border-radius: 4px; }
+
+  /* Process title */
+  .process-title {
+    font-size: 20px;
+    font-weight: 800;
+    margin-bottom: 4px;
+  }
+  .process-subtitle {
+    font-size: 13px;
+    color: #8B8680;
+    margin-bottom: 24px;
+  }
+
+  /* === FILE FLOW VISUALIZATION === */
+  .flow-container {
+    display: flex;
+    gap: 0;
+    align-items: flex-start;
+    margin-bottom: 32px;
+    overflow-x: auto;
+    padding-bottom: 12px;
+  }
+
+  .flow-column {
+    min-width: 220px;
+    max-width: 280px;
+    flex-shrink: 0;
+  }
+
+  .flow-column-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    text-align: center;
+    padding: 8px 12px;
+    border-radius: 8px 8px 0 0;
+    margin-bottom: 0;
+  }
+  .col-input .flow-column-label { background: #DAE8F0; color: #2B6B8A; }
+  .col-process .flow-column-label { background: #F2E0C8; color: #8A6B2B; }
+  .col-output .flow-column-label { background: #D8E8D4; color: #2B6B2B; }
+
+  .flow-column-body {
+    background: #FDFBF7;
+    border: 1.5px solid #E0DCD6;
+    border-radius: 0 0 10px 10px;
+    padding: 12px;
+    min-height: 120px;
+  }
+  .col-input .flow-column-body { border-color: #B5CDD9; }
+  .col-process .flow-column-body { border-color: #D9C4A4; }
+  .col-output .flow-column-body { border-color: #B0CDA8; }
+
+  .flow-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 48px;
+    padding-top: 40px;
+    color: #B8B3AC;
+    font-size: 24px;
+  }
+
+  /* File cards */
+  .file-card {
+    background: #FDFBF7;
+    border: 1px solid #E0DCD6;
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    transition: all 0.15s;
+  }
+  .file-card:hover { border-color: #B8B3AC; transform: translateY(-1px); }
+
+  .file-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    flex-shrink: 0;
+    font-weight: 700;
+  }
+  .fi-email { background: #DAE8F0; color: #2B6B8A; }
+  .fi-excel { background: #D8E8D4; color: #2B6B2B; }
+  .fi-pdf { background: #F8D7DA; color: #721C24; }
+  .fi-word { background: #CCE5FF; color: #004085; }
+  .fi-web { background: #E2D9F3; color: #5B2C8E; }
+  .fi-erp { background: #F2E0C8; color: #8A6B2B; }
+  .fi-api { background: #FFF3CD; color: #856404; }
+
+  .file-info { flex: 1; min-width: 0; }
+  .file-name { font-size: 11px; font-weight: 600; line-height: 1.3; }
+  .file-desc { font-size: 10px; color: #8B8680; line-height: 1.3; margin-top: 2px; }
+
+  /* Process step cards */
+  .step-card {
+    background: #FDFBF7;
+    border: 1px solid #E0DCD6;
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+  }
+  .step-num {
+    font-size: 9px;
+    font-weight: 700;
+    color: #8B8680;
+    margin-bottom: 2px;
+  }
+  .step-name { font-size: 11px; font-weight: 600; line-height: 1.3; }
+  .step-detail { font-size: 10px; color: #8B8680; line-height: 1.3; margin-top: 2px; }
+
+  .step-type {
+    display: inline-block;
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    padding: 1px 5px;
+    border-radius: 3px;
+    margin-right: 4px;
+  }
+  .st-trigger { background: #DAE8F0; color: #2B6B8A; }
+  .st-action { background: #F2E0C8; color: #8A6B2B; }
+  .st-control { background: #E2D9F3; color: #5B2C8E; }
+  .st-human { background: #FFE0E0; color: #8A2B2B; }
+  .st-result { background: #D8E8D4; color: #2B6B2B; }
+
+  /* Detailed steps table */
+  .steps-section {
+    margin-top: 24px;
+  }
+  .steps-section h3 {
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    color: #5A5650;
+  }
+
+  .steps-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    background: #FDFBF7;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid #E0DCD6;
+  }
+  .steps-table th {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: #8B8680;
+    text-align: left;
+    padding: 8px 12px;
+    background: #F5F3F0;
+    border-bottom: 1px solid #E0DCD6;
+  }
+  .steps-table td {
+    font-size: 11px;
+    padding: 8px 12px;
+    border-bottom: 1px solid #F0EDEA;
+    vertical-align: top;
+    line-height: 1.4;
+  }
+  .steps-table tr:last-child td { border-bottom: none; }
+  .steps-table tr:hover td { background: #FAF8F5; }
+
+  /* n8n mapping section */
+  .n8n-section {
+    margin-top: 24px;
+    background: #FDFBF7;
+    border: 1.5px solid #E0DCD6;
+    border-radius: 12px;
+    padding: 16px 20px;
+  }
+  .n8n-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .n8n-logo {
+    width: 24px;
+    height: 24px;
+    background: #EA4B71;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 11px;
+    font-weight: 800;
+  }
+  .n8n-title { font-size: 13px; font-weight: 700; }
+  .n8n-node {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    margin-bottom: 4px;
+    border-radius: 6px;
+    font-size: 11px;
+    background: #F5F3F0;
+  }
+  .n8n-node-type {
+    font-size: 9px;
+    font-weight: 600;
+    color: #FDFBF7;
+    padding: 2px 6px;
+    border-radius: 4px;
+    min-width: 60px;
+    text-align: center;
+  }
+  .nt-webhook { background: #9B59B6; }
+  .nt-email { background: #3498DB; }
+  .nt-code { background: #2D2A26; }
+  .nt-if { background: #E67E22; }
+  .nt-set { background: #27AE60; }
+  .nt-http { background: #E74C3C; }
+  .nt-supabase { background: #3ECF8E; }
+  .nt-cron { background: #F39C12; }
+  .nt-merge { background: #8E44AD; }
+  .nt-split { background: #1ABC9C; }
+
+  /* Empty state */
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: #B8B3AC;
+    text-align: center;
+  }
+  .empty-state-icon { font-size: 48px; margin-bottom: 16px; }
+  .empty-state-text { font-size: 14px; font-weight: 500; }
+  .empty-state-sub { font-size: 12px; margin-top: 4px; }
+
+  /* Responsive */
+  @media (max-width: 800px) {
+    .app { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .flow-container { flex-direction: column; align-items: stretch; }
+    .flow-arrow { transform: rotate(90deg); min-width: auto; padding: 8px 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="logo">FREEDOM <span>Transformacion de Archivos</span></div>
+  </div>
+  <div class="header-nav">
+    <button class="nav-btn" onclick="window.location.href='dashboard.html'">Constructor</button>
+    <button class="nav-btn active">Archivos</button>
+    <button class="nav-btn" onclick="window.location.href='n8n-guide.html'">n8n</button>
+  </div>
+</div>
+
+<div class="app">
+  <div class="sidebar">
+    <div class="section-label">Procesos del Taller (13 Feb)</div>
+    <div id="process-list"></div>
+  </div>
+
+  <div class="main" id="main-content">
+    <div class="empty-state">
+      <div class="empty-state-icon">&#128196;</div>
+      <div class="empty-state-text">Selecciona un proceso</div>
+      <div class="empty-state-sub">para ver como se transforman los archivos</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// PROCESS DATA — from taller_13feb_procesos.json + email review
+// ============================================================
+const PROCESSES = [
+  {
+    id: "P1",
+    name: "Alerta diferencias kg en recepcion",
+    author: "Amaya Uriarte",
+    dept: "Admin / Compras",
+    priority: "alta",
+    inputs: [
+      { icon: "fi-email", type: "Email", name: "Factura Wild Caught", desc: "Correo del proveedor con factura comercial (.eml)" },
+      { icon: "fi-excel", type: "Excel", name: "Datos modulo Namibia", desc: "Datos extraidos del modulo Namibia (contenedor, kg, precio)" },
+      { icon: "fi-excel", type: "Excel", name: "CT WILDCAUGHT", desc: "Costes de transporte para pedidos de compra" },
+      { icon: "fi-word", type: "Word", name: "Pantallas y procesos", desc: "Capturas de pantalla del proceso en Notes ERP" }
+    ],
+    steps: [
+      { num: 1, type: "trigger", name: "Recibir factura", detail: "Correo Wild Caught con factura comercial" },
+      { num: 2, type: "action", name: "Extraer datos factura", detail: "N contenedor, kg netos, arte pesca, establecimiento, precio venta" },
+      { num: 3, type: "action", name: "Consultar Namibia", detail: "Mismos datos del modulo Namibia para el contenedor" },
+      { num: 4, type: "action", name: "Comparar", detail: "Tabla comparativa kg y precio por establecimiento y arte pesca" },
+      { num: 5, type: "control", name: "Regla: dif EUR?", detail: "Bifurcacion segun diferencias encontradas" },
+      { num: 6, type: "control", name: "Regla: dif kg?", detail: ">100kg comunicar, <100kg aceptar" },
+      { num: 7, type: "action", name: "Visto bueno", detail: "EUR y kg ok, o diferencia kg menor a 100kg" },
+      { num: 8, type: "action", name: "Reclamacion", detail: "Email al proveedor con detalle de diferencias" },
+      { num: 9, type: "human", name: "Gestion proveedor", detail: "Wild Caught resuelve y reenvia factura corregida" },
+      { num: 10, type: "action", name: "Pedido compra NF", detail: "Crear pedido en modulo NF con cabecera, lineas y costes CT" },
+      { num: 11, type: "action", name: "Alta almacenes", detail: "PEDIDO + TRANSITO + Ficha contenedor NF" }
+    ],
+    outputs: [
+      { icon: "fi-erp", type: "ERP", name: "Comparativa aprobada", desc: "Tabla de verificacion kg y EUR por establecimiento" },
+      { icon: "fi-email", type: "Email", name: "Reclamacion (si aplica)", desc: "Email al proveedor detallando diferencias" },
+      { icon: "fi-erp", type: "ERP", name: "Pedido compra NF", desc: "Pedido con cabecera, lineas (kg/EUR) y costes CT" },
+      { icon: "fi-erp", type: "ERP", name: "Alta almacen PEDIDO", desc: "Registro en almacen de pedidos" },
+      { icon: "fi-erp", type: "ERP", name: "Alta almacen TRANSITO", desc: "Registro en almacen de transito" },
+      { icon: "fi-erp", type: "ERP", name: "Ficha contenedor NF", desc: "Ficha del contenedor en modulo Newfish" }
+    ],
+    n8nNodes: [
+      { type: "nt-webhook", label: "Webhook", name: "Recibir factura WC" },
+      { type: "nt-code", label: "Code", name: "Extraer datos factura" },
+      { type: "nt-http", label: "HTTP", name: "Consultar modulo Namibia" },
+      { type: "nt-code", label: "Code", name: "Preparar comparativa" },
+      { type: "nt-if", label: "IF", name: "Diferencia EUR?" },
+      { type: "nt-if", label: "IF", name: "Diferencia kg >100?" },
+      { type: "nt-set", label: "Set", name: "Formatear aprobacion" },
+      { type: "nt-set", label: "Set", name: "Formatear reclamacion" },
+      { type: "nt-email", label: "Email", name: "Enviar reclamacion" },
+      { type: "nt-supabase", label: "Supabase", name: "Registrar resultado" }
+    ],
+    n8nFile: "P1-alerta-diferencias-kg-completo.json"
+  },
+  {
+    id: "P2",
+    name: "Revision Certificado Sanitario",
+    author: "Lucia Enciondo",
+    dept: "Logistica / Documentacion",
+    priority: "alta",
+    inputs: [
+      { icon: "fi-pdf", type: "PDF", name: "Certificado Sanitario (IMSOC)", desc: "PDF del CS enviado por el proveedor para revision" },
+      { icon: "fi-email", type: "Email", name: "Correo proveedor", desc: "Email con la documentacion adjunta" }
+    ],
+    steps: [
+      { num: 1, type: "trigger", name: "Recibir CS", detail: "Email del proveedor con documentacion (CS/IMSOC)" },
+      { num: 2, type: "action", name: "Adjuntar CS", detail: "Preparar certificado para chequeo" },
+      { num: 3, type: "action", name: "Validar 17 campos", detail: "I.1 Consignee, I.5 Shipper, I.7-I.27... + firmas, sellos, fechas" },
+      { num: 4, type: "control", name: "Errores?", detail: "Bifurcacion: errores encontrados vs todo correcto" },
+      { num: 5, type: "action", name: "Comunicar resultado", detail: "Errores: email a origen. OK: email a agentes/clientes" }
+    ],
+    outputs: [
+      { icon: "fi-email", type: "Email", name: "Errores a origen", desc: "Lista de errores para correccion por el proveedor" },
+      { icon: "fi-email", type: "Email", name: "CS validado", desc: "Reenviado a agentes/clientes para segundo chequeo" }
+    ],
+    n8nNodes: [
+      { type: "nt-email", label: "IMAP", name: "Monitor email CS" },
+      { type: "nt-code", label: "Code", name: "Extraer PDF adjunto" },
+      { type: "nt-http", label: "HTTP", name: "OCR del PDF" },
+      { type: "nt-code", label: "Code", name: "Validar 17 campos" },
+      { type: "nt-if", label: "IF", name: "Errores encontrados?" },
+      { type: "nt-email", label: "Email", name: "Notificar errores" },
+      { type: "nt-email", label: "Email", name: "Reenviar a agentes" },
+      { type: "nt-supabase", label: "Supabase", name: "Registrar validacion" }
+    ],
+    n8nFile: "P2-revision-certificado-sanitario.json"
+  },
+  {
+    id: "P3",
+    name: "Alta contenedores (Namibia -> NF)",
+    author: "Lucia Enciondo",
+    dept: "Logistica / Operaciones",
+    priority: "media",
+    inputs: [
+      { icon: "fi-email", type: "Email", name: "Loading Sheet", desc: "Actualizacion de cargas en Namibia" },
+      { icon: "fi-email", type: "Email", name: "Facturas barco CAR-T8", desc: "Facturas del proveedor que entra a puerto" }
+    ],
+    steps: [
+      { num: 1, type: "trigger", name: "Loading Sheet", detail: "Email con actualizacion cargas Namibia" },
+      { num: 2, type: "trigger", name: "Facturas CAR-T8", detail: "Facturas barco/proveedor" },
+      { num: 3, type: "action", name: "Confirmar contenedores", detail: "Verificar cuales se completaron con esta carga" },
+      { num: 4, type: "action", name: "Modulo Namibia", detail: "Compras > Logistica en modulo Namibia" },
+      { num: 5, type: "human", name: "Pago Fani", detail: "Esperar confirmacion de pago" },
+      { num: 6, type: "action", name: "Alta Namibia", detail: "Registrar en modulo tras pago" },
+      { num: 7, type: "action", name: "Transferir a NF", detail: "Sacar producto de Namibia a Newfish" },
+      { num: 8, type: "action", name: "Crear pedidos NF", detail: "Pedido de compra por proveedor en NF" }
+    ],
+    outputs: [
+      { icon: "fi-erp", type: "ERP", name: "Modulo Namibia actualizado", desc: "Contenedores registrados en compras" },
+      { icon: "fi-erp", type: "ERP", name: "Pedidos compra NF", desc: "Un pedido por proveedor en modulo Newfish" }
+    ],
+    n8nNodes: [
+      { type: "nt-email", label: "IMAP", name: "Monitor Loading Sheet" },
+      { type: "nt-webhook", label: "Webhook", name: "Facturas CAR-T8" },
+      { type: "nt-merge", label: "Merge", name: "Esperar ambos inputs" },
+      { type: "nt-code", label: "Code", name: "Confirmar contenedores" },
+      { type: "nt-http", label: "HTTP", name: "Modulo Namibia" },
+      { type: "nt-webhook", label: "Webhook", name: "Confirmacion pago" },
+      { type: "nt-http", label: "HTTP", name: "Transferir a NF" },
+      { type: "nt-http", label: "HTTP", name: "Crear pedidos NF" },
+      { type: "nt-supabase", label: "Supabase", name: "Log contenedores" }
+    ],
+    n8nFile: "P3-alta-contenedores.json"
+  },
+  {
+    id: "P4",
+    name: "Homologacion proveedores (IFS)",
+    author: "Ana Cociu",
+    dept: "Calidad",
+    priority: "media",
+    inputs: [
+      { icon: "fi-pdf", type: "PDF", name: "Documentacion tecnica", desc: "Technical safety documentation del proveedor" },
+      { icon: "fi-email", type: "Email", name: "Cuestionarios IFS", desc: "Formularios de homologacion cumplimentados" },
+      { icon: "fi-pdf", type: "PDF", name: "Certificado GFSI", desc: "Certificacion de seguridad alimentaria (si aplica)" }
+    ],
+    steps: [
+      { num: 1, type: "action", name: "Enviar cuestionarios", detail: "Mail con documentacion a cumplimentar al proveedor" },
+      { num: 2, type: "trigger", name: "Recordatorios", detail: "Avisos a proveedores sin respuesta" },
+      { num: 3, type: "trigger", name: "Respuesta proveedor", detail: "Documentacion de homologacion recibida" },
+      { num: 4, type: "action", name: "Comprobar", detail: "Puntos rellenados, firmado/sellado, docs adjuntos, GFSI" },
+      { num: 5, type: "control", name: "Documentacion OK?", detail: "Validacion completa de todos los requisitos" },
+      { num: 6, type: "action", name: "Archivar", detail: "Guardar en carpeta de la empresa" },
+      { num: 7, type: "action", name: "Informar errores", detail: "Si faltan docs -> loop de vuelta al proveedor" },
+      { num: 8, type: "result", name: "Homologacion OK", detail: "Proveedor homologado" }
+    ],
+    outputs: [
+      { icon: "fi-email", type: "Email", name: "Solicitud correccion", desc: "Lista de documentos faltantes o incorrectos" },
+      { icon: "fi-email", type: "Email", name: "Confirmacion OK", desc: "Notificacion de homologacion aprobada" },
+      { icon: "fi-erp", type: "ERP", name: "Archivo proveedor", desc: "Documentacion archivada en carpeta empresa" }
+    ],
+    n8nNodes: [
+      { type: "nt-cron", label: "Cron", name: "Ciclo homologacion" },
+      { type: "nt-supabase", label: "Supabase", name: "Proveedores pendientes" },
+      { type: "nt-split", label: "Split", name: "Por proveedor" },
+      { type: "nt-email", label: "Email", name: "Enviar cuestionario" },
+      { type: "nt-cron", label: "Cron", name: "Revisar recordatorios" },
+      { type: "nt-email", label: "IMAP", name: "Respuesta proveedor" },
+      { type: "nt-code", label: "Code", name: "Validar documentacion" },
+      { type: "nt-if", label: "IF", name: "Documentacion completa?" },
+      { type: "nt-email", label: "Email", name: "Errores / OK" },
+      { type: "nt-supabase", label: "Supabase", name: "Actualizar estado" }
+    ],
+    n8nFile: "P4-homologacion-proveedores.json"
+  },
+  {
+    id: "P5",
+    name: "Asignacion de transportista",
+    author: "Ander Garcia",
+    dept: "Logistica / Transporte",
+    priority: "alta",
+    inputs: [
+      { icon: "fi-erp", type: "ERP", name: "Reserva de venta", desc: "Nueva reserva creada por comercial en Notes" },
+      { icon: "fi-excel", type: "Excel", name: "STEF TARIFA 2025", desc: "Tarifas del transportista STEF (destino x pallets)" },
+      { icon: "fi-pdf", type: "PDF", name: "BONILLA TARIFA", desc: "Tarifas del transportista Bonilla" },
+      { icon: "fi-pdf", type: "PDF", name: "TIR COMPOSTELA", desc: "Tarifas del transportista TIR Compostela" }
+    ],
+    steps: [
+      { num: 1, type: "trigger", name: "Nueva reserva venta", detail: "Comercial crea reserva en Notes ERP" },
+      { num: 2, type: "action", name: "Consultar pallets", detail: "Cuantos pallets vamos a cargar" },
+      { num: 3, type: "action", name: "Buscar tarifas", detail: "Con n pallets + transportista habitual, buscar en TARIFAS" },
+      { num: 4, type: "action", name: "Mostrar precio", detail: "En tabla: destino x n pallets = EUR/pallet" },
+      { num: 5, type: "action", name: "Comunicar", detail: "Precio al comercial" },
+      { num: 6, type: "action", name: "Registrar", detail: "En pedido venta: n pallets + precio EUR/pallet" }
+    ],
+    outputs: [
+      { icon: "fi-email", type: "Email", name: "Precio transporte", desc: "Comunicacion al comercial con EUR/pallet" },
+      { icon: "fi-erp", type: "ERP", name: "Pedido venta actualizado", desc: "Con n pallets y precio EUR/pallet registrados" }
+    ],
+    n8nNodes: [
+      { type: "nt-webhook", label: "Webhook", name: "Nueva reserva venta" },
+      { type: "nt-code", label: "Code", name: "Calcular pallets" },
+      { type: "nt-set", label: "Set", name: "Transportista habitual" },
+      { type: "nt-code", label: "Code", name: "Lookup tarifas (3)" },
+      { type: "nt-code", label: "Code", name: "Seleccionar mejor precio" },
+      { type: "nt-email", label: "Email", name: "Comunicar a comercial" },
+      { type: "nt-http", label: "HTTP", name: "Actualizar pedido venta" },
+      { type: "nt-supabase", label: "Supabase", name: "Log asignacion" }
+    ],
+    n8nFile: "P5-asignacion-transportista.json"
+  },
+  {
+    id: "P6",
+    name: "Contratar seguro de cambio",
+    author: "Estefania Otero",
+    dept: "Financiero / Tesoreria",
+    priority: "media",
+    inputs: [
+      { icon: "fi-email", type: "Email", name: "Solicitud comercial", desc: "Email del Dep. Comercial pidiendo seguro de cambio" },
+      { icon: "fi-excel", type: "Excel", name: "Fichero operaciones", desc: "Registro historico de seguros contratados" },
+      { icon: "fi-web", type: "Web", name: "Tipo cambio oficial", desc: "Consulta a institucion oficial" }
+    ],
+    steps: [
+      { num: 1, type: "trigger", name: "Solicitud comercial", detail: "Email pidiendo seguro de cambio" },
+      { num: 2, type: "action", name: "Confirmar con Logistica", detail: "Fechas, importes, formas de pago" },
+      { num: 3, type: "action", name: "Consultar Metix", detail: "Enviar datos a empresa asesora" },
+      { num: 4, type: "action", name: "Analizar lineas bancarias", detail: "Elegir entidades por precio y linea" },
+      { num: 5, type: "action", name: "Tipo cambio oficial", detail: "Verificar si objetivo es realista" },
+      { num: 6, type: "action", name: "Simulaciones", detail: "Escenarios de contratacion" },
+      { num: 7, type: "action", name: "Recibir recomendacion", detail: "Respuesta de Metix" },
+      { num: 8, type: "action", name: "Decidir y contratar", detail: "Seleccionar y ejecutar seguro" },
+      { num: 9, type: "action", name: "Informar + registrar", detail: "Avisar a Comercial, actualizar fichero, enviar a Metix" }
+    ],
+    outputs: [
+      { icon: "fi-email", type: "Email", name: "Confirmacion a Comercial", desc: "Seguro contratado: detalles y condiciones" },
+      { icon: "fi-excel", type: "Excel", name: "Fichero actualizado", desc: "Registro de operaciones con nuevo seguro" },
+      { icon: "fi-email", type: "Email", name: "Fichero a Metix", desc: "Archivo actualizado enviado a la asesora" }
+    ],
+    n8nNodes: [
+      { type: "nt-email", label: "IMAP", name: "Solicitud comercial" },
+      { type: "nt-code", label: "Code", name: "Extraer datos solicitud" },
+      { type: "nt-http", label: "HTTP", name: "Confirmar con Logistica" },
+      { type: "nt-email", label: "Email", name: "Consulta a Metix" },
+      { type: "nt-code", label: "Code", name: "Analizar lineas banco" },
+      { type: "nt-http", label: "HTTP", name: "Tipo cambio oficial" },
+      { type: "nt-code", label: "Code", name: "Simulaciones" },
+      { type: "nt-email", label: "IMAP", name: "Respuesta Metix" },
+      { type: "nt-webhook", label: "Webhook", name: "Decision contratacion" },
+      { type: "nt-email", label: "Email", name: "Informar a Comercial" },
+      { type: "nt-supabase", label: "Supabase", name: "Registrar operacion" }
+    ],
+    n8nFile: "P6-seguro-cambio.json"
+  },
+  {
+    id: "P7",
+    name: "Peticion info Bancos",
+    author: "Carlos Marfull",
+    dept: "Financiero / Banca",
+    priority: "baja",
+    inputs: [
+      { icon: "fi-email", type: "Email", name: "Solicitud del banco", desc: "Email pidiendo informacion para financiacion" },
+      { icon: "fi-pdf", type: "PDF", name: "Certificado Hacienda", desc: "Certificado corriente de pago con Hacienda" },
+      { icon: "fi-pdf", type: "PDF", name: "IA+CCAA firmado", desc: "Impuesto actividades + cuentas anuales" },
+      { icon: "fi-excel", type: "Excel", name: "Pool bancario", desc: "Detalle de posiciones con todos los bancos" },
+      { icon: "fi-excel", type: "Excel", name: "Newfish Loans", desc: "Prestamos activos de Newfish" },
+      { icon: "fi-excel", type: "Excel", name: "BS 2025 Final", desc: "Balance de situacion cierre 2025" }
+    ],
+    steps: [
+      { num: 1, type: "trigger", name: "Solicitud banco", detail: "Info para financiacion o visita negociacion" },
+      { num: 2, type: "action", name: "Clasificar info", detail: "Separar entre docs recurrentes y los que necesitan analisis" },
+      { num: 3, type: "action", name: "Track A: Docs", detail: "Buscar docs recurrentes + preparar analisis (pool + cierre)" },
+      { num: 4, type: "action", name: "Track B: Reunion", detail: "Evaluar tipo financiacion, decidir reunion" },
+      { num: 5, type: "action", name: "Comunicar", detail: "A Andres + financiero + banco" },
+      { num: 6, type: "action", name: "Estrategia + reunion", detail: "Preparar posicion negociadora" },
+      { num: 7, type: "action", name: "Enviar al banco", detail: "Documentacion + Q&A" }
+    ],
+    outputs: [
+      { icon: "fi-email", type: "Email", name: "Paquete documental", desc: "Todos los documentos solicitados por el banco" },
+      { icon: "fi-excel", type: "Excel", name: "Pool + Cierre final", desc: "Version analizada y ajustada" },
+      { icon: "fi-email", type: "Email", name: "Q&A respuestas", desc: "Respuestas a preguntas del banco" }
+    ],
+    n8nNodes: [
+      { type: "nt-email", label: "IMAP", name: "Solicitud banco" },
+      { type: "nt-code", label: "Code", name: "Clasificar informacion" },
+      { type: "nt-if", label: "IF", name: "Requiere reunion?" },
+      { type: "nt-supabase", label: "Supabase", name: "Buscar docs recurrentes" },
+      { type: "nt-code", label: "Code", name: "Preparar analisis" },
+      { type: "nt-merge", label: "Merge", name: "Combinar tracks" },
+      { type: "nt-email", label: "Email", name: "Enviar a banco" },
+      { type: "nt-supabase", label: "Supabase", name: "Log interaccion" }
+    ],
+    n8nFile: "P7-peticion-info-bancos.json"
+  },
+  {
+    id: "P8",
+    name: "Consulta laboral",
+    author: "Ana Nebreda",
+    dept: "RRHH / Admin",
+    priority: "media",
+    inputs: [
+      { icon: "fi-email", type: "Email", name: "Consulta trabajador/a", desc: "Email preguntando por dias de permiso" },
+      { icon: "fi-pdf", type: "PDF/Web", name: "Convenio oficinas Vizcaya", desc: "Convenio colectivo aplicable" }
+    ],
+    steps: [
+      { num: 1, type: "trigger", name: "Email consulta", detail: "Trabajadora pregunta dias por parto de hermana" },
+      { num: 2, type: "action", name: "Revisar convenio", detail: "Convenio oficinas y despachos de Vizcaya" },
+      { num: 3, type: "control", name: "Art. 16 punto b)", detail: "Buscar articulo aplicable" },
+      { num: 4, type: "action", name: "Consultar asesoria", detail: "Email a asesoria laboral (en paralelo)" },
+      { num: 5, type: "human", name: "Aclaracion asesora", detail: "Llamada con recomendacion" },
+      { num: 6, type: "action", name: "Redactar respuesta", detail: "Documento con la respuesta" },
+      { num: 7, type: "action", name: "Enviar respuesta", detail: "Email a la trabajadora" }
+    ],
+    outputs: [
+      { icon: "fi-email", type: "Email", name: "Respuesta trabajadora", desc: "Dias que le corresponden segun convenio" },
+      { icon: "fi-email", type: "Email", name: "Consulta a asesoria", desc: "Si el convenio no es claro" }
+    ],
+    n8nNodes: [
+      { type: "nt-email", label: "IMAP", name: "Consulta empleado" },
+      { type: "nt-code", label: "Code", name: "Clasificar consulta" },
+      { type: "nt-http", label: "HTTP", name: "Buscar en convenio" },
+      { type: "nt-if", label: "IF", name: "Respuesta clara?" },
+      { type: "nt-email", label: "Email", name: "Consultar asesoria" },
+      { type: "nt-set", label: "Set", name: "Redactar respuesta" },
+      { type: "nt-email", label: "Email", name: "Responder empleado" },
+      { type: "nt-supabase", label: "Supabase", name: "Log consulta" }
+    ],
+    n8nFile: "P8-consulta-laboral.json"
+  },
+  {
+    id: "P9",
+    name: "Conciliacion bancaria diaria",
+    author: "Maria Mendez",
+    dept: "Financiero / Tesoreria",
+    priority: "alta",
+    inputs: [
+      { icon: "fi-excel", type: "Excel", name: "Excel tesoreria", desc: "Fichero previsiones con saldos esperados por banco" },
+      { icon: "fi-web", type: "Web", name: "Webs bancos (5+)", desc: "Saldos reales consultando web de cada banco" },
+      { icon: "fi-erp", type: "ERP", name: "RP ALTAI", desc: "Sistema contable para registrar cobros" }
+    ],
+    steps: [
+      { num: 1, type: "trigger", name: "CRON 8:00", detail: "Todos los dias a las 8h de la manana" },
+      { num: 2, type: "action", name: "Abrir Excel + bancos", detail: "Fichero tesoreria + webs de todos los bancos" },
+      { num: 3, type: "action", name: "Marcar dia", detail: "Seleccionar en negrita el dia actual en Excel" },
+      { num: 4, type: "action", name: "Comparar saldos", detail: "Saldo web de cada banco vs saldo en Excel" },
+      { num: 5, type: "control", name: "Coincide?", detail: "Bifurcacion: si vs no" },
+      { num: 6, type: "action", name: "Apuntar movimientos", detail: "Si no coincide: anotar en Excel. Cobros -> contabilizar en ALTAI" },
+      { num: 7, type: "result", name: "Conciliacion OK", detail: "Si coincide: no hacer nada" }
+    ],
+    outputs: [
+      { icon: "fi-excel", type: "Excel", name: "Excel actualizado", desc: "Movimientos apuntados y dia marcado" },
+      { icon: "fi-erp", type: "ERP", name: "ALTAI actualizado", desc: "Cobros contabilizados en RP ALTAI" },
+      { icon: "fi-email", type: "Email", name: "Resumen diario", desc: "Estado conciliacion de todos los bancos" }
+    ],
+    n8nNodes: [
+      { type: "nt-cron", label: "Cron", name: "8:00 AM diario" },
+      { type: "nt-supabase", label: "Supabase", name: "Saldos esperados" },
+      { type: "nt-split", label: "Split", name: "Por banco" },
+      { type: "nt-http", label: "HTTP", name: "Consultar saldo real" },
+      { type: "nt-code", label: "Code", name: "Comparar saldos" },
+      { type: "nt-if", label: "IF", name: "Coincide?" },
+      { type: "nt-code", label: "Code", name: "Identificar movimientos" },
+      { type: "nt-supabase", label: "Supabase", name: "Log conciliacion" },
+      { type: "nt-merge", label: "Merge", name: "Consolidar bancos" },
+      { type: "nt-email", label: "Email", name: "Resumen a Maria" }
+    ],
+    n8nFile: "P9-conciliacion-bancaria.json"
+  }
+];
+
+// ============================================================
+// RENDER
+// ============================================================
+
+function renderSidebar() {
+  const list = document.getElementById('process-list');
+  list.innerHTML = PROCESSES.map(p => `
+    <div class="process-card" data-id="${p.id}" onclick="selectProcess('${p.id}')">
+      <div class="pc-header">
+        <span class="pc-id">${p.id}</span>
+        <span class="pc-name">${p.name}</span>
+      </div>
+      <div class="pc-meta">
+        ${p.author} &middot; ${p.dept}
+        <span class="pc-badge badge-${p.priority}">${p.priority}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function selectProcess(id) {
+  const p = PROCESSES.find(x => x.id === id);
+  if (!p) return;
+
+  // Update sidebar active state
+  document.querySelectorAll('.process-card').forEach(el => el.classList.remove('active'));
+  document.querySelector(`.process-card[data-id="${id}"]`).classList.add('active');
+
+  // Render main content
+  const main = document.getElementById('main-content');
+  main.innerHTML = `
+    <div class="process-title">${p.id} &mdash; ${p.name}</div>
+    <div class="process-subtitle">${p.author} &middot; ${p.dept}</div>
+
+    <!-- FILE FLOW VISUALIZATION -->
+    <div class="flow-container">
+      <div class="flow-column col-input">
+        <div class="flow-column-label">ENTRADA (Archivos)</div>
+        <div class="flow-column-body">
+          ${p.inputs.map(f => `
+            <div class="file-card">
+              <div class="file-icon ${f.icon}">${fileEmoji(f.type)}</div>
+              <div class="file-info">
+                <div class="file-name">${f.name}</div>
+                <div class="file-desc">${f.desc}</div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="flow-arrow">&#10132;</div>
+
+      <div class="flow-column col-process">
+        <div class="flow-column-label">PROCESO (${p.steps.length} pasos)</div>
+        <div class="flow-column-body">
+          ${p.steps.map(s => `
+            <div class="step-card">
+              <div class="step-num">
+                <span class="step-type st-${s.type}">${stepLabel(s.type)}</span>
+                Paso ${s.num}
+              </div>
+              <div class="step-name">${s.name}</div>
+              <div class="step-detail">${s.detail}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="flow-arrow">&#10132;</div>
+
+      <div class="flow-column col-output">
+        <div class="flow-column-label">SALIDA (Resultados)</div>
+        <div class="flow-column-body">
+          ${p.outputs.map(f => `
+            <div class="file-card">
+              <div class="file-icon ${f.icon}">${fileEmoji(f.type)}</div>
+              <div class="file-info">
+                <div class="file-name">${f.name}</div>
+                <div class="file-desc">${f.desc}</div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+
+    <!-- N8N WORKFLOW MAPPING -->
+    <div class="n8n-section">
+      <div class="n8n-header">
+        <div class="n8n-logo">n8n</div>
+        <div class="n8n-title">Workflow: ${p.n8nFile}</div>
+      </div>
+      ${p.n8nNodes.map((n, i) => `
+        <div class="n8n-node">
+          <span style="font-size:10px;color:#8B8680;min-width:18px">${i+1}</span>
+          <span class="n8n-node-type ${n.type}">${n.label}</span>
+          <span style="font-size:11px;font-weight:500">${n.name}</span>
+        </div>
+      `).join('')}
+    </div>
+
+    <!-- DETAILED STEPS TABLE -->
+    <div class="steps-section">
+      <h3>Detalle completo de pasos</h3>
+      <table class="steps-table">
+        <thead>
+          <tr>
+            <th style="width:40px">#</th>
+            <th style="width:80px">Tipo</th>
+            <th style="width:140px">Paso</th>
+            <th>Detalle</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${p.steps.map(s => `
+            <tr>
+              <td>${s.num}</td>
+              <td><span class="step-type st-${s.type}">${stepLabel(s.type)}</span></td>
+              <td style="font-weight:600">${s.name}</td>
+              <td>${s.detail}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+
+  // Scroll to top
+  main.scrollTop = 0;
+}
+
+function fileEmoji(type) {
+  const map = {
+    'Email': '&#9993;',
+    'Excel': '&#9638;',
+    'PDF': '&#9776;',
+    'Word': '&#9998;',
+    'Web': '&#127760;',
+    'ERP': '&#9881;',
+    'API': '&#9889;',
+    'PDF/Web': '&#9776;'
+  };
+  return map[type] || '&#128196;';
+}
+
+function stepLabel(type) {
+  const map = {
+    trigger: 'TRIGGER',
+    action: 'ACCION',
+    control: 'REGLA',
+    human: 'HUMANO',
+    result: 'RESULT'
+  };
+  return map[type] || type.toUpperCase();
+}
+
+// Init
+renderSidebar();
+// Auto-select first process
+selectProcess('P1');
+</script>
+
+</body>
+</html>

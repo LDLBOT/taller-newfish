@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guia n8n — Nodos para automatizar</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: #F0EDEA;
+    color: #2D2A26;
+    line-height: 1.6;
+  }
+
+  /* === HEADER === */
+  .header {
+    background: #FDFBF7;
+    border-bottom: 1px solid #E0DCD6;
+    padding: 24px 32px 20px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .logo {
+    font-weight: 800;
+    font-size: 18px;
+    letter-spacing: 0.5px;
+  }
+
+  .logo span { color: #8B8680; font-weight: 400; font-size: 14px; }
+
+  .stats {
+    display: flex;
+    gap: 16px;
+    font-size: 12px;
+    color: #8B8680;
+  }
+
+  .stats b { color: #2D2A26; }
+
+  .search-bar {
+    width: 100%;
+    padding: 12px 18px 12px 42px;
+    border: 2px solid #E0DCD6;
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: 15px;
+    background: #FDFBF7 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%238B8680' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cline x1='21' y1='21' x2='16.65' y2='16.65'/%3E%3C/svg%3E") no-repeat 14px center;
+    outline: none;
+    transition: border-color 0.2s;
+    margin-bottom: 12px;
+  }
+
+  .search-bar:focus { border-color: #2D2A26; }
+  .search-bar::placeholder { color: #B8B3AC; }
+
+  /* === FILTERS === */
+  .filters {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .filter-chip {
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1.5px solid;
+    transition: all 0.15s;
+    user-select: none;
+  }
+
+  .filter-chip:hover { transform: scale(1.04); }
+  .filter-chip.active { box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+
+  .chip-all { background: #2D2A26; color: #FDFBF7; border-color: #2D2A26; }
+  .chip-all.inactive { background: #FDFBF7; color: #2D2A26; border-color: #D4D0CA; }
+  .chip-disparador { background: #DAE8F0; border-color: #B5CDD9; color: #1B3A4B; }
+  .chip-disparador.inactive { background: #FDFBF7; border-color: #D4D0CA; color: #8B8680; }
+  .chip-logica { background: #F2E0C8; border-color: #D9C4A4; color: #6B4A1F; }
+  .chip-logica.inactive { background: #FDFBF7; border-color: #D4D0CA; color: #8B8680; }
+  .chip-datos { background: #D8E8D4; border-color: #B0CDA8; color: #2A4A24; }
+  .chip-datos.inactive { background: #FDFBF7; border-color: #D4D0CA; color: #8B8680; }
+  .chip-conector { background: #DFD5DF; border-color: #C4B4C4; color: #4A2E4A; }
+  .chip-conector.inactive { background: #FDFBF7; border-color: #D4D0CA; color: #8B8680; }
+  .chip-ia { background: #E0D0E0; border-color: #C8B0C8; color: #4A2050; }
+  .chip-ia.inactive { background: #FDFBF7; border-color: #D4D0CA; color: #8B8680; }
+  .chip-utilidad { background: #F0E8D8; border-color: #D8CDB8; color: #5A4A2A; }
+  .chip-utilidad.inactive { background: #FDFBF7; border-color: #D4D0CA; color: #8B8680; }
+
+  /* === MAIN === */
+  .main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px 32px 60px;
+  }
+
+  .category-section {
+    margin-bottom: 32px;
+  }
+
+  .category-title {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #8B8680;
+    margin-bottom: 12px;
+    padding-left: 4px;
+  }
+
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 12px;
+  }
+
+  /* === NODE CARD === */
+  .node-card {
+    background: #FDFBF7;
+    border-radius: 14px;
+    border: 1.5px solid #E0DCD6;
+    overflow: hidden;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .node-card:hover {
+    border-color: #B8B3AC;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+    transform: translateY(-1px);
+  }
+
+  .node-card.expanded {
+    border-color: #8B8680;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.1);
+  }
+
+  .card-header {
+    padding: 16px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .card-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+    border: 1.5px solid;
+  }
+
+  .icon-disparador { background: #DAE8F0; border-color: #B5CDD9; }
+  .icon-logica { background: #F2E0C8; border-color: #D9C4A4; }
+  .icon-datos { background: #D8E8D4; border-color: #B0CDA8; }
+  .icon-conector { background: #DFD5DF; border-color: #C4B4C4; }
+  .icon-ia { background: #E0D0E0; border-color: #C8B0C8; }
+  .icon-utilidad { background: #F0E8D8; border-color: #D8CDB8; }
+
+  .card-info { flex: 1; min-width: 0; }
+
+  .card-name {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+
+  .card-oneliner {
+    font-size: 12px;
+    color: #8B8680;
+    line-height: 1.4;
+  }
+
+  .card-badges {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .badge {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 6px;
+  }
+
+  .badge-facil { background: #D8E8D4; color: #2A4A24; }
+  .badge-medio { background: #F2E0C8; color: #6B4A1F; }
+  .badge-avanzado { background: #E8C4BF; color: #8B2A1A; }
+
+  .expand-icon {
+    font-size: 14px;
+    color: #B8B3AC;
+    transition: transform 0.2s;
+    flex-shrink: 0;
+  }
+
+  .node-card.expanded .expand-icon { transform: rotate(180deg); }
+
+  /* === CARD DETAILS === */
+  .card-details {
+    display: none;
+    padding: 0 18px 18px;
+    border-top: 1px solid #E0DCD6;
+  }
+
+  .node-card.expanded .card-details { display: block; }
+
+  .detail-section {
+    margin-top: 14px;
+  }
+
+  .detail-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: #8B8680;
+    margin-bottom: 4px;
+  }
+
+  .detail-text {
+    font-size: 13px;
+    line-height: 1.6;
+    color: #3D3A36;
+  }
+
+  .detail-text ul {
+    margin-left: 16px;
+    margin-top: 4px;
+  }
+
+  .detail-text li {
+    margin-bottom: 3px;
+  }
+
+  .config-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .config-list li {
+    padding: 6px 10px;
+    background: #F0EDEA;
+    border-radius: 8px;
+    margin-bottom: 4px;
+    font-size: 12px;
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+  }
+
+  .config-list .field-name {
+    font-weight: 700;
+    color: #2D2A26;
+    white-space: nowrap;
+  }
+
+  .config-list .field-desc {
+    color: #5A5650;
+  }
+
+  .example-box {
+    background: #F0EDEA;
+    border-radius: 10px;
+    padding: 12px 14px;
+    border-left: 3px solid #B5CDD9;
+    margin-top: 4px;
+  }
+
+  .example-box .example-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: #1B3A4B;
+    margin-bottom: 4px;
+  }
+
+  .example-box .example-text {
+    font-size: 12px;
+    color: #5A5650;
+    line-height: 1.5;
+  }
+
+  .tag-row {
+    display: flex;
+    gap: 6px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+
+  .tag {
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    background: #F0EDEA;
+    color: #8B8680;
+    border: 1px solid #E0DCD6;
+  }
+
+  .tag-free { background: #D8E8D4; color: #2A4A24; border-color: #B0CDA8; }
+  .tag-api { background: #F2E0C8; color: #6B4A1F; border-color: #D9C4A4; }
+  .tag-account { background: #DFD5DF; color: #4A2E4A; border-color: #C4B4C4; }
+  .tag-core { background: #DAE8F0; color: #1B3A4B; border-color: #B5CDD9; }
+
+  /* === PATTERNS SECTION === */
+  .patterns-section {
+    margin-top: 48px;
+    padding-top: 32px;
+    border-top: 2px solid #E0DCD6;
+  }
+
+  .patterns-title {
+    font-size: 22px;
+    font-weight: 800;
+    margin-bottom: 8px;
+  }
+
+  .patterns-subtitle {
+    font-size: 14px;
+    color: #8B8680;
+    margin-bottom: 24px;
+  }
+
+  .pattern-card {
+    background: #FDFBF7;
+    border: 1.5px solid #E0DCD6;
+    border-radius: 14px;
+    padding: 20px 22px;
+    margin-bottom: 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .pattern-card:hover {
+    border-color: #B8B3AC;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+  }
+
+  .pattern-card.expanded {
+    border-color: #8B8680;
+  }
+
+  .pattern-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .pattern-icon {
+    font-size: 28px;
+  }
+
+  .pattern-name {
+    font-size: 16px;
+    font-weight: 700;
+    flex: 1;
+  }
+
+  .pattern-oneliner {
+    font-size: 12px;
+    color: #8B8680;
+  }
+
+  .pattern-details {
+    display: none;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid #E0DCD6;
+  }
+
+  .pattern-card.expanded .pattern-details { display: block; }
+
+  .pattern-flow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+
+  .flow-node {
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1.5px solid;
+    white-space: nowrap;
+  }
+
+  .flow-arrow {
+    font-size: 16px;
+    color: #B8B3AC;
+  }
+
+  .pattern-explanation {
+    font-size: 13px;
+    color: #5A5650;
+    line-height: 1.7;
+  }
+
+  .pattern-explanation b {
+    color: #2D2A26;
+  }
+
+  /* === NO RESULTS === */
+  .no-results {
+    text-align: center;
+    padding: 60px 20px;
+    color: #B8B3AC;
+    display: none;
+  }
+
+  .no-results-icon { font-size: 48px; margin-bottom: 12px; opacity: 0.4; }
+  .no-results-text { font-size: 16px; font-weight: 600; }
+
+  /* === FOOTER === */
+  .footer {
+    text-align: center;
+    padding: 24px;
+    font-size: 11px;
+    color: #B8B3AC;
+    border-top: 1px solid #E0DCD6;
+    background: #FDFBF7;
+  }
+
+  /* === RESPONSIVE === */
+  @media (max-width: 768px) {
+    .header { padding: 16px; }
+    .main { padding: 16px; }
+    .cards-grid { grid-template-columns: 1fr; }
+    .card-header { padding: 14px; }
+    .card-badges { display: none; }
+  }
+
+  /* === SCROLL TO TOP === */
+  .scroll-top {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: #2D2A26;
+    color: #FDFBF7;
+    border: none;
+    font-size: 20px;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+    transition: all 0.2s;
+    z-index: 50;
+  }
+
+  .scroll-top:hover { background: #454038; transform: scale(1.1); }
+  .scroll-top.visible { display: flex; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-top">
+    <div class="logo">FREEDOM <span>/ Guia de nodos n8n</span></div>
+    <div style="display:flex;gap:4px;margin-left:16px">
+      <button onclick="window.location.href='dashboard.html'" style="padding:4px 10px;border-radius:6px;border:1px solid #D4D0CA;background:#FDFBF7;font-family:inherit;font-size:11px;cursor:pointer;color:#5A5650">Constructor</button>
+      <button onclick="window.location.href='file-transform.html'" style="padding:4px 10px;border-radius:6px;border:1px solid #D4D0CA;background:#FDFBF7;font-family:inherit;font-size:11px;cursor:pointer;color:#5A5650">&#128196; Archivos</button>
+    </div>
+    <div class="stats">
+      <span><b id="nodeCount">37</b> nodos</span>
+      <span><b>6</b> categorias</span>
+      <span><b>4</b> patrones</span>
+    </div>
+  </div>
+  <input type="text" class="search-bar" id="searchBar" placeholder="Buscar nodo... (ej: email, webhook, google sheets)">
+  <div class="filters" id="filters">
+    <div class="filter-chip chip-all active" data-cat="all" onclick="filterBy('all')">Todos</div>
+    <div class="filter-chip chip-disparador inactive" data-cat="disparador" onclick="filterBy('disparador')">Disparadores</div>
+    <div class="filter-chip chip-logica inactive" data-cat="logica" onclick="filterBy('logica')">Logica</div>
+    <div class="filter-chip chip-datos inactive" data-cat="datos" onclick="filterBy('datos')">Datos</div>
+    <div class="filter-chip chip-conector inactive" data-cat="conector" onclick="filterBy('conector')">Conectores</div>
+    <div class="filter-chip chip-ia inactive" data-cat="ia" onclick="filterBy('ia')">IA</div>
+    <div class="filter-chip chip-utilidad inactive" data-cat="utilidad" onclick="filterBy('utilidad')">Utilidades</div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main" id="main"></div>
+
+<!-- NO RESULTS -->
+<div class="no-results" id="noResults">
+  <div class="no-results-icon">&#128269;</div>
+  <div class="no-results-text">No se encontraron nodos</div>
+</div>
+
+<!-- SCROLL TOP -->
+<button class="scroll-top" id="scrollTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">&#8593;</button>
+
+<!-- FOOTER -->
+<div class="footer">
+  Freedom &mdash; Guia de referencia n8n &mdash; Preparada para debatir automatizaciones con clientes
+</div>
+
+<script>
+// ============================================================
+// NODE DATA
+// ============================================================
+const NODES = [
+  // ── DISPARADORES ──────────────────────────────
+  {
+    name: 'Manual Trigger',
+    icon: '&#9654;',
+    cat: 'disparador',
+    difficulty: 'facil',
+    oneliner: 'Ejecuta el workflow cuando tu quieras, a mano',
+    whatDoes: 'Es el boton de "play" de n8n. Sirve para probar workflows mientras los construyes. Haces clic en "Test workflow" y se ejecuta una vez.',
+    whenUse: 'Siempre que estes construyendo o probando un workflow nuevo. Tambien para workflows que solo necesitas ejecutar de vez en cuando, manualmente.',
+    config: [
+      { field: 'Nada', desc: 'No tiene configuracion. Solo hacer clic.' }
+    ],
+    example: { title: 'Testeo de alertas', text: 'Antes de activar el workflow de alertas de kg en Newfish, lo pruebas con Manual Trigger para ver que los datos fluyen bien.' },
+    tags: ['core', 'free']
+  },
+  {
+    name: 'Schedule Trigger',
+    icon: '&#9201;',
+    cat: 'disparador',
+    difficulty: 'facil',
+    oneliner: 'Ejecuta el workflow automaticamente cada X tiempo',
+    whatDoes: 'Arranca el workflow en un horario que tu definas: cada hora, cada dia a las 8:00, cada lunes, el primer dia del mes... Lo que necesites. Es como poner un despertador.',
+    whenUse: 'Para tareas recurrentes: informes diarios, chequeos periodicos, limpieza de datos, recordatorios semanales.',
+    config: [
+      { field: 'Trigger Interval', desc: 'Cada cuanto: minutos, horas, dias, semanas...' },
+      { field: 'Hour / Minute', desc: 'A que hora exacta debe ejecutarse' },
+      { field: 'Weekday', desc: 'Que dias de la semana (si es semanal)' }
+    ],
+    example: { title: 'Resumen diario Newfish', text: 'Cada dia a las 8:00 AM se ejecuta el workflow que consulta Supabase, recopila las recepciones del dia anterior y envia un resumen por email a direccion.' },
+    tags: ['core', 'free']
+  },
+  {
+    name: 'Webhook',
+    icon: '&#128279;',
+    cat: 'disparador',
+    difficulty: 'medio',
+    oneliner: 'Recibe datos de cualquier sistema externo via URL',
+    whatDoes: 'Crea una URL unica que, cuando alguien o algo le envia datos (una peticion HTTP), arranca el workflow. Es la puerta de entrada universal. Cualquier sistema que pueda hacer llamadas HTTP puede activar tu workflow.',
+    whenUse: 'Cuando quieres que un evento externo active tu automatizacion: un formulario web, otra aplicacion, un sensor IoT, un pago en Stripe, un bot...',
+    config: [
+      { field: 'HTTP Method', desc: 'Normalmente POST (recibir datos) o GET (consultar)' },
+      { field: 'Path', desc: 'La ruta de la URL (ej: /nueva-recepcion)' },
+      { field: 'Authentication', desc: 'Opcional: proteger con clave para que no cualquiera active el workflow' }
+    ],
+    example: { title: 'Alerta de recepcion', text: 'El ERP de Newfish envia un POST al webhook cada vez que se registra una recepcion de mercancia. El workflow compara kg facturados vs kg recibidos y alerta si hay diferencia.' },
+    tags: ['core', 'free']
+  },
+  {
+    name: 'Email Trigger (IMAP)',
+    icon: '&#9993;',
+    cat: 'disparador',
+    difficulty: 'medio',
+    oneliner: 'Arranca cuando llega un email a tu bandeja',
+    whatDoes: 'Vigila una bandeja de correo. Cuando entra un email nuevo que cumple tus filtros, arranca el workflow con el contenido del email: asunto, cuerpo, adjuntos, remitente...',
+    whenUse: 'Automatizar procesamiento de emails: facturas que llegan por correo, solicitudes de clientes, confirmaciones de pedido, certificados de proveedores.',
+    config: [
+      { field: 'Email Account', desc: 'Credenciales IMAP de tu email (servidor, usuario, password)' },
+      { field: 'Mailbox', desc: 'Carpeta a vigilar (INBOX, o una especifica)' },
+      { field: 'Filter', desc: 'Opcional: solo emails de cierto remitente o con cierto asunto' }
+    ],
+    example: { title: 'Facturas de Wild Caught', text: 'Cuando llega un email de Wild Caught con factura adjunta, el workflow lo detecta, extrae el PDF y lanza el proceso de comparacion de kg y precios.' },
+    tags: ['account']
+  },
+  {
+    name: 'n8n Form Trigger',
+    icon: '&#128221;',
+    cat: 'disparador',
+    difficulty: 'facil',
+    oneliner: 'Crea un formulario web y arranca cuando lo rellenan',
+    whatDoes: 'n8n te genera un formulario web automaticamente. Defines los campos que necesitas (texto, numero, fecha, selector...) y cuando alguien lo rellena y envia, el workflow arranca con esos datos.',
+    whenUse: 'Para recoger datos de personas sin obligarles a usar un sistema complejo. Ideal para solicitudes internas, encuestas rapidas, partes de incidencia.',
+    config: [
+      { field: 'Form Title', desc: 'Titulo del formulario' },
+      { field: 'Form Fields', desc: 'Los campos: nombre del campo, tipo (texto, numero, email...), si es obligatorio' },
+      { field: 'Submit Button Text', desc: 'Texto del boton de enviar' }
+    ],
+    example: { title: 'Solicitud de transporte', text: 'Un comercial de Newfish abre un link, rellena destino, numero de pallets y fecha. El workflow calcula automaticamente el precio con la tabla de tarifas y se lo devuelve.' },
+    tags: ['core', 'free']
+  },
+  {
+    name: 'Chat Trigger',
+    icon: '&#128172;',
+    cat: 'disparador',
+    difficulty: 'medio',
+    oneliner: 'Arranca cuando alguien escribe en un chat (para chatbots)',
+    whatDoes: 'Proporciona una interfaz de chat. Cuando el usuario escribe un mensaje, el workflow se ejecuta con ese mensaje como entrada. Se usa junto con nodos de IA para crear chatbots.',
+    whenUse: 'Para construir asistentes conversacionales: chatbots de atencion al cliente, asistentes internos que responden preguntas sobre procesos o datos de la empresa.',
+    config: [
+      { field: 'Allowed Origins', desc: 'Desde que webs se puede usar el chat (seguridad)' },
+      { field: 'Initial Messages', desc: 'Mensajes de bienvenida que aparecen al abrir el chat' }
+    ],
+    example: { title: 'Asistente de procesos', text: 'Un chatbot interno donde los empleados de Newfish preguntan "cual es el proceso para homologar un proveedor?" y recibe una respuesta basada en la documentacion de la empresa.' },
+    tags: ['core', 'free']
+  },
+  {
+    name: 'App Event Trigger',
+    icon: '&#128276;',
+    cat: 'disparador',
+    difficulty: 'medio',
+    oneliner: 'Reacciona a eventos en apps como Slack, Google Sheets, Notion...',
+    whatDoes: 'Cada aplicacion integrada en n8n tiene sus propios triggers. Por ejemplo: "Nuevo mensaje en Slack", "Nueva fila en Google Sheets", "Tarea completada en Notion". Es el webhook pero ya preconfigurado para cada app.',
+    whenUse: 'Cuando necesitas reaccionar en tiempo real a algo que pasa en una herramienta que ya usais: nuevo pedido, nuevo contacto, cambio en un spreadsheet...',
+    config: [
+      { field: 'App', desc: 'Elegir la aplicacion (Google Sheets, Slack, etc.)' },
+      { field: 'Event', desc: 'Que evento concreto escuchar (nueva fila, mensaje, etc.)' },
+      { field: 'Credentials', desc: 'Conectar tu cuenta de esa aplicacion' }
+    ],
+    example: { title: 'Nuevo pedido en Sheets', text: 'Cuando un comercial anade una fila nueva en el Google Sheets de pedidos, el workflow automaticamente busca el transportista mas barato y notifica a logistica.' },
+    tags: ['account']
+  },
+
+  // ── LOGICA Y CONTROL ─────────────────────────
+  {
+    name: 'IF',
+    icon: '&#10547;',
+    cat: 'logica',
+    difficulty: 'facil',
+    oneliner: 'Bifurca el flujo: si se cumple una condicion, va por un lado; si no, por otro',
+    whatDoes: 'Es el "si...entonces" de la automatizacion. Evalua una condicion y dirige los datos por la rama "true" (se cumple) o "false" (no se cumple). Como un semaforo con dos salidas.',
+    whenUse: 'Cada vez que necesites tomar una decision binaria: hay diferencia o no? El importe supera el umbral? El email es de un proveedor conocido?',
+    config: [
+      { field: 'Condition', desc: 'Que comparar: un campo con un valor, mayor que, contiene, existe...' },
+      { field: 'Value 1', desc: 'El dato a evaluar (ej: {{$json.diferencia_kg}})' },
+      { field: 'Value 2', desc: 'Con que compararlo (ej: 100)' }
+    ],
+    example: { title: 'Umbral de kg', text: 'Si la diferencia de kg entre factura y recepcion es mayor a 100kg -> rama TRUE: enviar alerta. Rama FALSE: dar visto bueno automatico.' },
+    tags: ['core', 'free']
+  },
+  {
+    name: 'Switch',
+    icon: '&#128256;',
+    cat: 'logica',
+    difficulty: 'medio',
+    oneliner: 'Enruta los datos por multiples caminos segun una variable',
+    whatDoes: 'Como el IF pero con mas de dos salidas. Evalua un valor y lo envia por el camino correcto. Imagina un cruce con 4 o 5 direcciones posibles.',
+    whenUse: 'Cuando hay mas de dos opciones: clasificar tickets por departamento, enrutar por tipo de producto, asignar responsable segun zona geografica.',
+    config: [
+      { field: 'Data Type', desc: 'Tipo del campo (texto, numero...)' },
+      { field: 'Value', desc: 'El campo a evaluar' },
+      { field: 'Routing Rules', desc: 'Para cada valor posible, a que salida va' },
+      { field: 'Fallback', desc: 'A donde van los que no encajan en ninguna regla' }
+    ],
+    example: { title: 'Clasificacion por departamento', text: 'Segun el tipo de solicitud recibida: si es "calidad" -> Ana Cociu, si es "logistica" -> Lucia, si es "financiero" -> Estefania, etc.' },
+    tags: ['core', 'free']
+  },
+  {
+    name: 'Merge',
+    icon: '&#128257;',
+    cat: 'logica',
+    difficulty: 'medio',
+    oneliner: 'Junta dos ramas del workflow en una sola',
+    whatDoes: 'Despues de un IF o Switch, a veces necesitas reunir las ramas. Merge combina los datos de dos entradas en una sola salida. Puede combinarlos, quedarme solo con los comunes, o con los diferentes.',
+    whenUse: 'Siempre que quieras reunir flujos que se separaron. Tambien para cruzar datos de dos fuentes distintas (como un VLOOKUP de Excel).',
+    config: [
+      { field: 'Mode', desc: 'Append (juntar todo), Combine (cruzar por campo comun), Choose Branch (esperar a las dos ramas)' },
+      { field: 'Join Field', desc: 'Si usas Combine: por que campo se unen los datos (como el VLOOKUP)' }
+    ],
+    example: { title: 'Cruzar factura con recepcion', text: 'Rama 1: datos de la factura de Wild Caught. Rama 2: datos del modulo de Namibia. Merge por numero de contenedor para comparar kg y precios.' },
+    tags: ['core', 'free']
+  },
+  {
+    name: 'Split Out',
+    icon: '&#128258;',
+    cat: 'logica',
+    difficulty: 'facil',
+    oneliner: 'Separa una lista en elementos individuales para procesarlos uno a uno',
+    whatDoes: 'Si recibes un array (una lista de cosas), Split Out lo descompone para que puedas procesar cada elemento por separado. Como abrir una caja y sacar las piezas una a una.',
+    whenUse: 'Cuando un nodo te devuelve una lista y necesitas hacer algo con cada elemento: procesar cada factura, enviar email a cada persona, analizar cada producto.',
+    config: [
+      { field: 'Field To Split', desc: 'El nombre del campo que contiene la lista' }
+    ],
+    example: { title: 'Lineas de pedido', text: 'Un pedido de Newfish tiene 12 lineas de producto. Split Out las separa para calcular el coste de transporte de cada linea por separado.' },
+    tags: ['core', 'free']
+  },
+  {
+    name: 'Aggregate',
+    icon: '&#128230;',
+    cat: 'logica',
+    difficulty: 'medio',
+    oneliner: 'Recoge elementos individuales y los agrupa de nuevo',
+    whatDoes: 'El inverso de Split Out. Coge multiples elementos y los junta en uno solo, pudiendo hacer calculos: sumar, contar, agrupar por campo, encontrar el maximo...',
+    whenUse: 'Despues de procesar elementos individuales para hacer resumenes, totales, agrupaciones. Como una tabla dinamica de Excel.',
+    config: [
+      { field: 'Aggregate', desc: 'Que hacer: agrupar todos en una lista, sumar un campo, etc.' },
+      { field: 'Fields', desc: 'Que campos incluir en el resultado' }
+    ],
+    example: { title: 'Total por proveedor', text: 'Despues de procesar las lineas de factura individualmente, Aggregate suma los kg y EUR por proveedor para el resumen diario.' },
+    tags: ['core', 'free']
+  },
+  {
+    name: 'Filter',
+    icon: '&#128269;',
+    cat: 'logica',
+    difficulty: 'facil',
+    oneliner: 'Deja pasar solo los datos que cumplen una condicion',
+    whatDoes: 'Filtra elementos: los que cumplen la condicion pasan, los que no se descartan. Como un colador. A diferencia del IF, aqui no hay rama "false": lo que no pasa, desaparece.',
+    whenUse: 'Para limpiar datos antes de procesarlos: quitar los vacios, quedarte solo con los urgentes, excluir un tipo concreto.',
+    config: [
+      { field: 'Conditions', desc: 'Una o varias condiciones (campo existe, es mayor que, contiene...)' },
+      { field: 'Combine', desc: 'Si hay varias condiciones: deben cumplirse TODAS o ALGUNA' }
+    ],
+    example: { title: 'Solo alertas criticas', text: 'De todas las lecturas de temperatura del almacen, Filter se queda solo con las que superan 5 grados (umbral critico) para enviar alerta.' },
+    tags: ['core', 'free']
+  },
+  {
+    name: 'Loop Over Items',
+    icon: '&#128260;',
+    cat: 'logica',
+    difficulty: 'medio',
+    oneliner: 'Repite un bloque de nodos para cada elemento de una lista',
+    whatDoes: 'Procesa una lista de elementos ejecutando los mismos pasos para cada uno, pero de forma controlada: puedes definir cuantos procesar a la vez, anadir pausas entre cada uno, y manejar errores individualmente.',
+    whenUse: 'Cuando necesitas hacer operaciones que requieren ir de uno en uno: llamadas a APIs con limite, envio de emails individuales, actualizacion de registros uno por uno.',
+    config: [
+      { field: 'Batch Size', desc: 'Cuantos elementos procesar a la vez' },
+      { field: 'Options', desc: 'Pausa entre lotes, que hacer si falla uno...' }
+    ],
+    example: { title: 'Actualizar proveedores', text: 'Recorrer la lista de 50 proveedores y para cada uno consultar si su certificado ha caducado, enviando un email de recordatorio a los que les queda menos de 30 dias.' },
+    tags: ['core', 'free']
+  },
+
+  // ── DATOS ─────────────────────────────────────
+  {
+    name: 'Edit Fields (Set)',
+    icon: '&#9998;',
+    cat: 'datos',
+    difficulty: 'facil',
+    oneliner: 'Transforma, renombra y crea campos de datos',
+    whatDoes: 'El nodo mas usado. Permite crear campos nuevos, renombrar los existentes, hacer calculos, formatear textos, combinar datos... Es como editar celdas en Excel pero dentro del workflow.',
+    whenUse: 'En practicamente TODOS los workflows. Cada vez que necesites preparar datos para el siguiente paso: formatear una fecha, construir un mensaje, calcular un porcentaje.',
+    config: [
+      { field: 'Fields to Set', desc: 'Nombre del campo y su valor (puede ser fijo o una formula)' },
+      { field: 'Keep Only Set', desc: 'Si activar, solo pasan los campos que defines (limpieza)' }
+    ],
+    example: { title: 'Preparar alerta', text: 'Crear un campo "mensaje" que diga: "Contenedor [ref]: diferencia de [X] kg detectada. Factura: [Y] EUR vs Recepcion: [Z] EUR". Esa variable se usa luego en el email.' },
+    tags: ['core', 'free']
+  },
+  {
+    name: 'Code',
+    icon: '&#128187;',
+    cat: 'datos',
+    difficulty: 'avanzado',
+    oneliner: 'Ejecuta codigo JavaScript o Python para logica compleja',
+    whatDoes: 'Un editor donde escribes codigo. Puedes hacer CUALQUIER transformacion de datos que los nodos estandar no cubran. La gran ventaja: puedes pedirle a ChatGPT o Claude que te escriba el codigo.',
+    whenUse: 'Cuando la logica es demasiado compleja para nodos normales: calculos avanzados, parseo de formatos raros, integraciones custom. Pero intenta evitarlo si puedes resolverlo con nodos.',
+    config: [
+      { field: 'Language', desc: 'JavaScript (por defecto) o Python' },
+      { field: 'Code', desc: 'El codigo a ejecutar. Recibe los datos en $input.all() y devuelve un array de items.' }
+    ],
+    example: { title: 'Parsear factura PDF', text: 'JavaScript que extrae de un PDF de Wild Caught: numero de contenedor, kg netos por establecimiento y precios. Lo que no puedes hacer con nodos basicos.' },
+    tags: ['core', 'free']
+  },
+  {
+    name: 'Date & Time',
+    icon: '&#128197;',
+    cat: 'datos',
+    difficulty: 'facil',
+    oneliner: 'Formatea, convierte y calcula con fechas y horas',
+    whatDoes: 'Todo lo que tiene que ver con fechas: cambiar formato (de 2024-01-15 a 15/01/2024), calcular dias entre dos fechas, sumar o restar dias, obtener la fecha actual, extraer el mes o el dia de la semana.',
+    whenUse: 'Para comparar fechas (ha caducado?), formatear fechas para reportes, calcular plazos, programar recordatorios relativos.',
+    config: [
+      { field: 'Operation', desc: 'Formatear, calcular diferencia, sumar/restar tiempo, extraer parte...' },
+      { field: 'Date', desc: 'El campo de fecha a procesar' },
+      { field: 'Format', desc: 'El formato de salida deseado' }
+    ],
+    example: { title: 'Caducidad certificados', text: 'Calcular cuantos dias faltan para que caduque el certificado GFSI de un proveedor. Si quedan menos de 30 dias, activar recordatorio.' },
+    tags: ['core', 'free']
+  },
+  {
+    name: 'Remove Duplicates',
+    icon: '&#128465;',
+    cat: 'datos',
+    difficulty: 'facil',
+    oneliner: 'Elimina registros duplicados de una lista',
+    whatDoes: 'Compara los elementos y elimina los que estan repetidos, basandose en uno o varios campos que tu elijas. Como "Quitar duplicados" en Excel.',
+    whenUse: 'Limpieza de datos: emails duplicados, contactos repetidos, lineas de pedido duplicadas por error.',
+    config: [
+      { field: 'Compare', desc: 'Por que campo(s) comparar para detectar duplicados' },
+      { field: 'Action', desc: 'Eliminar duplicados o marcarlos' }
+    ],
+    example: { title: 'Lista de emails unicos', text: 'Antes de enviar el resumen diario, Remove Duplicates asegura que cada persona reciba solo un email aunque aparezca en varias alertas.' },
+    tags: ['core', 'free']
+  },
+
+  // ── CONECTORES ────────────────────────────────
+  {
+    name: 'HTTP Request',
+    icon: '&#127760;',
+    cat: 'conector',
+    difficulty: 'medio',
+    oneliner: 'Llama a cualquier API de internet: envia y recibe datos',
+    whatDoes: 'El conector universal. Puede hablar con CUALQUIER sistema que tenga API, aunque n8n no tenga un nodo especifico para el. Envia peticiones HTTP (GET, POST, PUT, DELETE) y recibe la respuesta.',
+    whenUse: 'Para conectar con sistemas sin nodo propio: ERPs, APIs propias de la empresa, servicios de terceros, WhatsApp via Twilio, etc.',
+    config: [
+      { field: 'Method', desc: 'GET (pedir datos), POST (enviar datos), PUT (actualizar), DELETE (borrar)' },
+      { field: 'URL', desc: 'La direccion de la API' },
+      { field: 'Authentication', desc: 'Tipo de autenticacion: API Key, OAuth2, Basic Auth...' },
+      { field: 'Body', desc: 'Los datos a enviar (para POST/PUT)' },
+      { field: 'Headers', desc: 'Cabeceras adicionales que pida la API' }
+    ],
+    example: { title: 'WhatsApp via Twilio', text: 'POST a la API de Twilio con el mensaje de alerta y el telefono del jefe de almacen. Asi recibe el aviso de temperatura critica por WhatsApp en tiempo real.' },
+    tags: ['core', 'free']
+  },
+  {
+    name: 'Gmail',
+    icon: '&#9993;',
+    cat: 'conector',
+    difficulty: 'facil',
+    oneliner: 'Envia, lee y gestiona emails de Gmail',
+    whatDoes: 'Control total sobre tu Gmail: enviar emails (con adjuntos, HTML, CC...), leer bandeja, buscar emails, mover a carpetas, anadir etiquetas, responder, reenviar...',
+    whenUse: 'Para automatizar toda la comunicacion por email: enviar alertas, distribuir reportes, responder a solicitudes, archivar correos procesados.',
+    config: [
+      { field: 'Operation', desc: 'Send (enviar), Get Many (leer varios), Get (leer uno)...' },
+      { field: 'To', desc: 'Destinatario(s)' },
+      { field: 'Subject', desc: 'Asunto del email' },
+      { field: 'Message', desc: 'Cuerpo del email (texto o HTML)' },
+      { field: 'Attachments', desc: 'Archivos adjuntos (opcional)' }
+    ],
+    example: { title: 'Notificacion a direccion', text: 'Cada vez que se detecta una diferencia en precios de factura, se envia email automatico a direccion@newfish.com con el detalle de la discrepancia y la accion recomendada.' },
+    tags: ['account']
+  },
+  {
+    name: 'Google Sheets',
+    icon: '&#128202;',
+    cat: 'conector',
+    difficulty: 'facil',
+    oneliner: 'Lee, escribe y actualiza hojas de calculo de Google',
+    whatDoes: 'Conecta directamente con Google Sheets. Puede leer datos de una hoja, anadir filas nuevas, actualizar celdas existentes, borrar filas... Convierte tus Sheets en una base de datos accesible para todo el equipo.',
+    whenUse: 'Para cualquier automatizacion donde la gente ya trabaja con hojas de calculo: registros de operaciones, tablas de tarifas, listas de contactos, logs de actividad.',
+    config: [
+      { field: 'Operation', desc: 'Read (leer), Append (anadir fila), Update (actualizar), Delete...' },
+      { field: 'Document', desc: 'El Google Sheet (puedes buscarlo por nombre)' },
+      { field: 'Sheet', desc: 'La pestana/hoja dentro del documento' },
+      { field: 'Range', desc: 'Rango de celdas (opcional, por defecto toda la hoja)' }
+    ],
+    example: { title: 'Tabla de tarifas transporte', text: 'El workflow lee la hoja de tarifas de transporte, busca el precio segun destino y numero de pallets, y devuelve el resultado al comercial automaticamente.' },
+    tags: ['account']
+  },
+  {
+    name: 'Google Drive',
+    icon: '&#128193;',
+    cat: 'conector',
+    difficulty: 'facil',
+    oneliner: 'Sube, descarga y organiza archivos en Google Drive',
+    whatDoes: 'Gestiona archivos en Drive: subir documentos generados, descargar adjuntos, crear carpetas, mover archivos, compartir... Ideal para organizar la documentacion que generan tus workflows.',
+    whenUse: 'Para guardar reportes generados, organizar documentacion de proveedores, crear backups automaticos, compartir archivos con el equipo.',
+    config: [
+      { field: 'Operation', desc: 'Upload (subir), Download (bajar), Create Folder, Move, Share...' },
+      { field: 'File', desc: 'El archivo a operar' },
+      { field: 'Folder', desc: 'Carpeta destino en Drive' }
+    ],
+    example: { title: 'Archivo de certificados', text: 'Cuando un proveedor envia su certificado de homologacion, el workflow lo guarda automaticamente en la carpeta "Proveedores/[Nombre]/Certificados" de Drive.' },
+    tags: ['account']
+  },
+  {
+    name: 'Slack',
+    icon: '&#128172;',
+    cat: 'conector',
+    difficulty: 'facil',
+    oneliner: 'Envia mensajes y notificaciones a canales de Slack',
+    whatDoes: 'Interactua con Slack: enviar mensajes a canales o personas, crear canales, subir archivos, reaccionar a mensajes, actualizar mensajes ya enviados. Perfecto para notificaciones en tiempo real al equipo.',
+    whenUse: 'Alertas instantaneas al equipo, notificaciones de procesos completados, resumen de operaciones diarias, integracion con otros sistemas.',
+    config: [
+      { field: 'Operation', desc: 'Send Message, Update Message, Upload File...' },
+      { field: 'Channel', desc: 'El canal o persona destino' },
+      { field: 'Message', desc: 'El texto del mensaje (soporta Markdown de Slack)' }
+    ],
+    example: { title: 'Canal #alertas-operaciones', text: 'Cada alerta de temperatura, diferencia de kg o bloqueo de trazabilidad se publica en el canal de Slack de operaciones para visibilidad inmediata del equipo.' },
+    tags: ['account']
+  },
+  {
+    name: 'WhatsApp Business',
+    icon: '&#128242;',
+    cat: 'conector',
+    difficulty: 'medio',
+    oneliner: 'Envia mensajes de WhatsApp desde la cuenta de empresa',
+    whatDoes: 'Conecta con la API de WhatsApp Business (via Meta o Twilio). Envia mensajes de texto, plantillas con variables, imagenes, documentos... directamente al movil de las personas.',
+    whenUse: 'Alertas criticas que necesitan atencion inmediata (la gente mira WhatsApp mas rapido que el email). Confirmaciones a clientes, avisos a responsables de planta.',
+    config: [
+      { field: 'Phone Number', desc: 'Numero de telefono destino (con codigo de pais)' },
+      { field: 'Template', desc: 'Plantilla de mensaje aprobada por Meta (para WhatsApp oficial)' },
+      { field: 'Message', desc: 'Contenido del mensaje' }
+    ],
+    example: { title: 'Alerta jefe de almacen', text: 'Si la temperatura de la camara supera el limite critico, WhatsApp al movil del jefe de almacen con: "ALERTA: Camara 3 a 7.2 C. Ultimo registro hace 5 min."' },
+    tags: ['api', 'account']
+  },
+  {
+    name: 'Telegram',
+    icon: '&#9992;',
+    cat: 'conector',
+    difficulty: 'facil',
+    oneliner: 'Envia mensajes, fotos y documentos por Telegram',
+    whatDoes: 'Conecta con un bot de Telegram. Puede enviar mensajes, fotos, documentos, ubicaciones... a personas o grupos. Alternativa gratuita a WhatsApp Business para notificaciones.',
+    whenUse: 'Notificaciones rapidas sin coste. Alternativa a WhatsApp si el equipo usa Telegram. Grupos de alertas para equipos tecnicos.',
+    config: [
+      { field: 'Bot Token', desc: 'Token del bot (se crea gratis con @BotFather en Telegram)' },
+      { field: 'Chat ID', desc: 'ID del chat o grupo destino' },
+      { field: 'Message', desc: 'Texto del mensaje (soporta Markdown)' }
+    ],
+    example: { title: 'Grupo de IT', text: 'Las alertas de error en workflows se envian al grupo de Telegram de IT para respuesta rapida, sin saturar los canales principales de la empresa.' },
+    tags: ['api', 'free']
+  },
+  {
+    name: 'Supabase',
+    icon: '&#128451;',
+    cat: 'conector',
+    difficulty: 'medio',
+    oneliner: 'Lee y escribe en tu base de datos Supabase (PostgreSQL)',
+    whatDoes: 'Conecta con tu base de datos Supabase. Puede insertar registros, leer datos con filtros, actualizar y borrar. Es como tener acceso directo a tu base de datos desde el workflow.',
+    whenUse: 'Cuando necesitas persistir datos mas alla de una hoja de calculo: logs de operaciones, registro de alertas, datos historicos, configuraciones dinamicas.',
+    config: [
+      { field: 'Operation', desc: 'Insert (insertar), Get Many (leer varios), Update, Delete, Upsert...' },
+      { field: 'Table', desc: 'Nombre de la tabla' },
+      { field: 'Filters', desc: 'Condiciones de filtro (para leer/actualizar)' },
+      { field: 'Fields', desc: 'Que campos insertar o actualizar' }
+    ],
+    example: { title: 'Log de alertas de temperatura', text: 'Cada lectura de temperatura se inserta en la tabla alertas_temperatura de Supabase. El dashboard consulta esta tabla para mostrar historico y tendencias.' },
+    tags: ['api', 'account']
+  },
+  {
+    name: 'Notion',
+    icon: '&#128221;',
+    cat: 'conector',
+    difficulty: 'facil',
+    oneliner: 'Crea y actualiza paginas y bases de datos en Notion',
+    whatDoes: 'Conecta con tu workspace de Notion. Puede crear paginas, actualizar propiedades de bases de datos, buscar contenido, anadir bloques... Ideal para equipos que ya usan Notion como hub de informacion.',
+    whenUse: 'Mantener actualizadas wikis internas, crear paginas de seguimiento automatico, alimentar bases de datos de proyectos, documentar procesos ejecutados.',
+    config: [
+      { field: 'Operation', desc: 'Create Page, Update Page, Get Database, Search...' },
+      { field: 'Database/Page ID', desc: 'ID del recurso en Notion' },
+      { field: 'Properties', desc: 'Campos a rellenar (titulo, estado, fecha, etc.)' }
+    ],
+    example: { title: 'Registro de homologaciones', text: 'Cada vez que se completa la homologacion de un proveedor, se actualiza automaticamente la base de datos de proveedores en Notion con estado, fecha y documentos.' },
+    tags: ['account']
+  },
+  {
+    name: 'Airtable',
+    icon: '&#128200;',
+    cat: 'conector',
+    difficulty: 'facil',
+    oneliner: 'Gestiona tablas de Airtable como base de datos visual',
+    whatDoes: 'Conecta con tus bases de Airtable. Lee registros, crea nuevos, actualiza y borra. Airtable es como Excel con superpoderes: relaciones entre tablas, vistas, formularios. Ideal como backend visual.',
+    whenUse: 'Si tu equipo usa Airtable para gestionar proyectos, inventarios, contactos o cualquier lista estructurada que necesite automatizacion.',
+    config: [
+      { field: 'Operation', desc: 'List (leer), Create, Update, Delete...' },
+      { field: 'Base', desc: 'La base de Airtable' },
+      { field: 'Table', desc: 'La tabla dentro de la base' },
+      { field: 'Fields', desc: 'Campos a leer o escribir' }
+    ],
+    example: { title: 'CRM de proveedores', text: 'Una tabla Airtable con todos los proveedores. El workflow actualiza automaticamente la fecha de ultima entrega, kg recibidos y estado de certificaciones cada vez que llega mercancia.' },
+    tags: ['account']
+  },
+  {
+    name: 'HubSpot',
+    icon: '&#128170;',
+    cat: 'conector',
+    difficulty: 'medio',
+    oneliner: 'Gestiona contactos, empresas y deals en HubSpot CRM',
+    whatDoes: 'Conecta con HubSpot para crear contactos, actualizar empresas, mover deals por el pipeline, registrar actividades, buscar duplicados... Todo lo del CRM, automatizado.',
+    whenUse: 'Equipos comerciales que usan HubSpot: automatizar seguimiento de leads, enriquecer contactos, actualizar pipeline, sincronizar datos entre sistemas.',
+    config: [
+      { field: 'Resource', desc: 'Contact, Company, Deal, Ticket...' },
+      { field: 'Operation', desc: 'Create, Update, Get, Delete, Search...' },
+      { field: 'Properties', desc: 'Campos del CRM a leer o escribir' }
+    ],
+    example: { title: 'Sincronizar clientes', text: 'Cuando se crea un nuevo cliente en el ERP de Newfish, automaticamente se crea un contacto en HubSpot con los datos basicos para que comercial pueda hacer seguimiento.' },
+    tags: ['account']
+  },
+  {
+    name: 'Respond to Webhook',
+    icon: '&#8617;',
+    cat: 'conector',
+    difficulty: 'medio',
+    oneliner: 'Devuelve una respuesta al sistema que llamo al webhook',
+    whatDoes: 'Cuando tu workflow empieza con un Webhook, el sistema que lo llamo esta esperando una respuesta. Este nodo le devuelve esa respuesta con los datos que tu quieras, un codigo de estado (200 OK, 403 Bloqueado...) y el formato que necesite.',
+    whenUse: 'Siempre que uses Webhook como trigger y el sistema que llama necesite saber el resultado: confirmacion, datos procesados, OK/error.',
+    config: [
+      { field: 'Response Code', desc: 'Codigo HTTP: 200 (OK), 403 (prohibido), 500 (error)...' },
+      { field: 'Response Body', desc: 'Los datos a devolver (JSON, texto...)' },
+      { field: 'Headers', desc: 'Cabeceras de la respuesta' }
+    ],
+    example: { title: 'Gate de trazabilidad', text: 'El ERP intenta registrar un envio. El webhook valida si tiene lote de origen. Si no lo tiene, Respond to Webhook devuelve 403 con "Envio bloqueado: falta trazabilidad".' },
+    tags: ['core', 'free']
+  },
+
+  // ── IA ────────────────────────────────────────
+  {
+    name: 'Basic LLM Chain',
+    icon: '&#129302;',
+    cat: 'ia',
+    difficulty: 'medio',
+    oneliner: 'Envia un prompt a un modelo de IA y recibe la respuesta',
+    whatDoes: 'El nodo de IA mas basico y mas util. Le pasas un prompt (instruccion en texto) junto con datos, y el modelo de IA (Claude, GPT...) te devuelve una respuesta inteligente. Cubre el 90% de los casos.',
+    whenUse: 'Clasificar textos, extraer datos de documentos, resumir emails, analizar sentimiento, generar respuestas, traducir, formatear datos desestructurados.',
+    config: [
+      { field: 'Prompt', desc: 'La instruccion para la IA. El template con los datos variables.' },
+      { field: 'Chat Model', desc: 'Nodo hijo: que modelo usar (Claude 3.5, GPT-4, etc.)' },
+      { field: 'Output Parser', desc: 'Nodo hijo opcional: si quieres la respuesta en JSON estructurado' }
+    ],
+    example: { title: 'Clasificar tickets', text: 'El email de soporte llega, se pasa a Basic LLM Chain con: "Clasifica este ticket en: facturacion, logistica, calidad, RRHH. Devuelve la categoria y urgencia (alta/media/baja)."' },
+    tags: ['api']
+  },
+  {
+    name: 'AI Agent',
+    icon: '&#129504;',
+    cat: 'ia',
+    difficulty: 'avanzado',
+    oneliner: 'Agente inteligente que razona, usa herramientas y toma decisiones',
+    whatDoes: 'Un paso mas alla del LLM Chain. El agente puede PENSAR y ACTUAR: decide que herramientas usar, hace varias llamadas, razona sobre los resultados. Es como darle a la IA no solo un cerebro sino tambien manos para buscar datos, llamar APIs, consultar bases de datos.',
+    whenUse: 'Solo cuando el LLM Chain no basta: problemas que requieren multiples pasos, buscar informacion en varias fuentes, tomar decisiones complejas con contexto.',
+    config: [
+      { field: 'Agent Type', desc: 'Tipo de agente (ReAct es el mas comun)' },
+      { field: 'Chat Model', desc: 'Nodo hijo: el modelo de IA' },
+      { field: 'Tools', desc: 'Nodos hijos: herramientas que puede usar (buscar, calcular, llamar API...)' },
+      { field: 'Memory', desc: 'Nodo hijo opcional: para recordar conversaciones anteriores' }
+    ],
+    example: { title: 'Asistente de compras', text: 'El agente recibe "necesito los certificados actualizados de nuestros proveedores africanos". Busca en Supabase, identifica los caducados, genera emails de solicitud y los prepara para envio.' },
+    tags: ['api']
+  },
+  {
+    name: 'Output Parser (Structured)',
+    icon: '&#128203;',
+    cat: 'ia',
+    difficulty: 'medio',
+    oneliner: 'Obliga a la IA a responder en un formato JSON exacto',
+    whatDoes: 'Se conecta al LLM Chain o AI Agent como nodo hijo. Le dice a la IA "tu respuesta TIENE que seguir este esquema JSON con estos campos". Asi en vez de texto libre, obtienes datos estructurados que puedes usar en nodos posteriores.',
+    whenUse: 'Siempre que la respuesta de la IA tenga que alimentar otros nodos del workflow. Sin el parser, la IA responde texto libre que es dificil de procesar automaticamente.',
+    config: [
+      { field: 'JSON Schema', desc: 'El esquema que define la estructura: campos, tipos, descripciones' }
+    ],
+    example: { title: 'Extraer datos de factura', text: 'Schema: {proveedor: string, contenedor: string, kg_netos: number, precio_eur: number, fecha: string}. La IA analiza el PDF y devuelve los datos en este formato exacto para comparar con Supabase.' },
+    tags: ['core', 'free']
+  },
+  {
+    name: 'Chat Model (Claude/GPT)',
+    icon: '&#128161;',
+    cat: 'ia',
+    difficulty: 'medio',
+    oneliner: 'El cerebro: elige que modelo de IA usar (Claude, GPT, Llama...)',
+    whatDoes: 'No es un nodo independiente, es un nodo hijo que se conecta al LLM Chain o AI Agent. Define QUE modelo de IA utilizar y con que parametros. Cada modelo tiene distintas capacidades y precios.',
+    whenUse: 'Cada vez que uses LLM Chain o AI Agent, necesitas este nodo para definir el modelo.',
+    config: [
+      { field: 'Model', desc: 'El modelo: claude-3.5-sonnet, gpt-4o, llama-3... Cada uno con pros/contras' },
+      { field: 'Temperature', desc: 'Creatividad (0 = preciso y repetible, 1 = creativo e impredecible)' },
+      { field: 'API Key', desc: 'Tu clave de API del proveedor (Anthropic, OpenAI...)' }
+    ],
+    example: { title: 'Claude para clasificacion', text: 'Usamos Claude 3.5 Sonnet con temperature 0.1 para clasificar tickets de soporte. Temperature baja porque queremos consistencia, no creatividad.' },
+    tags: ['api']
+  },
+
+  // ── UTILIDADES ────────────────────────────────
+  {
+    name: 'Wait',
+    icon: '&#9203;',
+    cat: 'utilidad',
+    difficulty: 'facil',
+    oneliner: 'Pausa el workflow un tiempo antes de continuar',
+    whatDoes: 'Detiene la ejecucion durante un tiempo definido (segundos, minutos, horas, dias) o hasta una fecha especifica. Luego continua automaticamente.',
+    whenUse: 'Esperar antes de reenviar un recordatorio, dar tiempo a un sistema externo para procesar, crear delays entre llamadas a APIs con limites de uso.',
+    config: [
+      { field: 'Resume', desc: 'Despues de intervalo de tiempo, en fecha especifica, o cuando reciba webhook' },
+      { field: 'Wait Amount', desc: 'Cuanto tiempo esperar' },
+      { field: 'Wait Unit', desc: 'Segundos, minutos, horas, dias...' }
+    ],
+    example: { title: 'Recordatorio de homologacion', text: 'Si un proveedor no contesta en 5 dias, el workflow espera con Wait y luego envia un recordatorio automatico. Si sigue sin contestar, otro Wait de 5 dias y segundo recordatorio.' },
+    tags: ['core', 'free']
+  },
+  {
+    name: 'Execute Sub-Workflow',
+    icon: '&#128260;',
+    cat: 'utilidad',
+    difficulty: 'medio',
+    oneliner: 'Llama a otro workflow como si fuera una funcion',
+    whatDoes: 'Ejecuta otro workflow dentro del actual, pasandole datos y recibiendo el resultado. Permite reutilizar workflows como "bloques" que puedes llamar desde varios sitios.',
+    whenUse: 'Cuando tienes logica repetida en varios workflows: calculo de precios, validacion de datos, formateo de mensajes. Lo encapsulas en un sub-workflow y lo llamas donde necesites.',
+    config: [
+      { field: 'Workflow', desc: 'El workflow a ejecutar (por nombre o ID)' },
+      { field: 'Input Data', desc: 'Los datos que le pasas' },
+      { field: 'Wait for Sub-Workflow', desc: 'Si esperar a que termine o seguir en paralelo' }
+    ],
+    example: { title: 'Calcular transporte', text: 'El sub-workflow "Calcular precio transporte" recibe destino y pallets, consulta la tabla de tarifas y devuelve el precio. Lo usan tanto el workflow de pedidos como el de presupuestos.' },
+    tags: ['core', 'free']
+  },
+  {
+    name: 'Execute Command',
+    icon: '&#128187;',
+    cat: 'utilidad',
+    difficulty: 'avanzado',
+    oneliner: 'Ejecuta comandos del sistema operativo del servidor',
+    whatDoes: 'Ejecuta un comando en la terminal del servidor donde corre n8n. Puede ser cualquier cosa: scripts de Python, comandos de base de datos, conversiones de archivos, operaciones del sistema.',
+    whenUse: 'Integraciones que no tienen API: ejecutar scripts legacy, procesamiento de archivos pesados, tareas de sistema. Usarlo con precaucion por seguridad.',
+    config: [
+      { field: 'Command', desc: 'El comando a ejecutar (ej: python3 script.py, psql -c "SELECT...")' }
+    ],
+    example: { title: 'Script de conversion', text: 'Ejecutar un script Python que convierte los XML del ERP de Newfish a JSON para poder procesarlos en el workflow.' },
+    tags: ['core', 'free']
+  },
+];
+
+// ============================================================
+// PATTERNS
+// ============================================================
+const PATTERNS = [
+  {
+    name: 'Patron Alerta',
+    icon: '&#128680;',
+    oneliner: 'Detecta un problema y avisa inmediatamente al responsable',
+    flow: [
+      { text: 'Trigger', cat: 'disparador' },
+      { text: 'Leer datos', cat: 'datos' },
+      { text: 'IF / Switch', cat: 'logica' },
+      { text: 'Formatear', cat: 'datos' },
+      { text: 'Notificar', cat: 'conector' }
+    ],
+    explanation: '<b>Cuando usarlo:</b> Cada vez que algo necesita atencion humana inmediata.<br><br><b>Ejemplo real:</b> Webhook recibe datos de temperatura de camara frigorifica &rarr; Edit Fields calcula la diferencia con el umbral &rarr; IF comprueba si supera 5&deg;C &rarr; Edit Fields prepara el mensaje de alerta &rarr; WhatsApp + Email + Supabase log.<br><br><b>Variantes:</b> Alerta de stock bajo, diferencia de kg en recepcion, factura con importe anomalo, certificado proximo a caducar.'
+  },
+  {
+    name: 'Patron Aprobacion',
+    icon: '&#9989;',
+    oneliner: 'Valida datos y aprueba o bloquea una operacion',
+    flow: [
+      { text: 'Webhook', cat: 'disparador' },
+      { text: 'Validar', cat: 'logica' },
+      { text: 'IF cumple', cat: 'logica' },
+      { text: 'Responder OK/Error', cat: 'conector' }
+    ],
+    explanation: '<b>Cuando usarlo:</b> Para poner "puertas" automaticas que impiden operaciones incorrectas.<br><br><b>Ejemplo real:</b> El ERP intenta registrar un envio &rarr; Webhook recibe los datos &rarr; IF comprueba que tiene lote de origen y documentacion completa &rarr; Si OK: Respond 200 "Aprobado" &rarr; Si NO: Respond 403 "Bloqueado: falta trazabilidad" + alerta a calidad.<br><br><b>Variantes:</b> Validacion de pedidos de compra, gate de calidad antes de envio, autorizacion de gastos por importe.'
+  },
+  {
+    name: 'Patron Resumen Periodico',
+    icon: '&#128203;',
+    oneliner: 'Recopila informacion y envia un resumen a intervalos regulares',
+    flow: [
+      { text: 'Schedule', cat: 'disparador' },
+      { text: 'Consultar BD', cat: 'conector' },
+      { text: 'Aggregate', cat: 'logica' },
+      { text: 'Formatear', cat: 'datos' },
+      { text: 'Enviar resumen', cat: 'conector' }
+    ],
+    explanation: '<b>Cuando usarlo:</b> Informes recurrentes que alguien prepara manualmente hoy.<br><br><b>Ejemplo real:</b> Schedule Trigger a las 8:00 AM &rarr; Supabase: leer recepciones de ayer &rarr; Aggregate: sumar kg por proveedor &rarr; Edit Fields: crear tabla bonita en HTML &rarr; Gmail: enviar a direccion@newfish.com.<br><br><b>Variantes:</b> Resumen semanal de ventas, informe mensual de incidencias, dashboard diario de operaciones, reporte de stock por producto.'
+  },
+  {
+    name: 'Patron Agente IA',
+    icon: '&#129504;',
+    oneliner: 'Usa inteligencia artificial para procesar y clasificar informacion',
+    flow: [
+      { text: 'Trigger', cat: 'disparador' },
+      { text: 'Preparar datos', cat: 'datos' },
+      { text: 'LLM Chain', cat: 'ia' },
+      { text: 'Output Parser', cat: 'ia' },
+      { text: 'Actuar', cat: 'conector' }
+    ],
+    explanation: '<b>Cuando usarlo:</b> Tareas que hoy requieren "criterio humano" pero son repetitivas.<br><br><b>Ejemplo real:</b> Email Trigger: llega email de soporte &rarr; Edit Fields: extraer asunto y cuerpo &rarr; Basic LLM Chain con Claude: "Clasifica este ticket en categoria y urgencia" &rarr; Output Parser: JSON con {categoria, urgencia, resumen} &rarr; Switch: enviar al departamento correcto en Slack.<br><br><b>Variantes:</b> Extractar datos de facturas PDF, clasificar CVs de candidatos, resumir actas de reunion, analizar sentimiento de feedback de clientes.'
+  },
+];
+
+// ============================================================
+// RENDER
+// ============================================================
+const CAT_LABELS = {
+  disparador: 'Disparadores',
+  logica: 'Logica y control',
+  datos: 'Transformacion de datos',
+  conector: 'Conectores (apps y servicios)',
+  ia: 'Inteligencia artificial',
+  utilidad: 'Utilidades'
+};
+
+const CAT_ORDER = ['disparador', 'logica', 'datos', 'conector', 'ia', 'utilidad'];
+
+let activeFilter = 'all';
+let searchQuery = '';
+
+function renderNodes() {
+  const main = document.getElementById('main');
+  const noResults = document.getElementById('noResults');
+
+  // Filter nodes
+  let filtered = NODES.filter(n => {
+    const matchesCat = activeFilter === 'all' || n.cat === activeFilter;
+    const matchesSearch = !searchQuery ||
+      n.name.toLowerCase().includes(searchQuery) ||
+      n.oneliner.toLowerCase().includes(searchQuery) ||
+      n.whatDoes.toLowerCase().includes(searchQuery) ||
+      n.whenUse.toLowerCase().includes(searchQuery) ||
+      n.cat.toLowerCase().includes(searchQuery);
+    return matchesCat && matchesSearch;
+  });
+
+  if (filtered.length === 0) {
+    main.innerHTML = '';
+    noResults.style.display = 'block';
+    document.getElementById('nodeCount').textContent = '0';
+    return;
+  }
+
+  noResults.style.display = 'none';
+  document.getElementById('nodeCount').textContent = filtered.length;
+
+  // Group by category
+  let html = '';
+  CAT_ORDER.forEach(cat => {
+    const catNodes = filtered.filter(n => n.cat === cat);
+    if (catNodes.length === 0) return;
+
+    html += `<div class="category-section" data-cat="${cat}">
+      <div class="category-title">${CAT_LABELS[cat]} (${catNodes.length})</div>
+      <div class="cards-grid">`;
+
+    catNodes.forEach((n, i) => {
+      const globalIdx = NODES.indexOf(n);
+      const tagHtml = (n.tags || []).map(t => {
+        const labels = { free: 'Gratis', api: 'Necesita API Key', account: 'Necesita cuenta', core: 'Nodo core' };
+        const cls = { free: 'tag-free', api: 'tag-api', account: 'tag-account', core: 'tag-core' };
+        return `<span class="tag ${cls[t] || ''}">${labels[t] || t}</span>`;
+      }).join('');
+
+      const configHtml = (n.config || []).map(c =>
+        `<li><span class="field-name">${c.field}:</span> <span class="field-desc">${c.desc}</span></li>`
+      ).join('');
+
+      html += `
+        <div class="node-card" data-idx="${globalIdx}" onclick="toggleCard(this)">
+          <div class="card-header">
+            <div class="card-icon icon-${n.cat}">${n.icon}</div>
+            <div class="card-info">
+              <div class="card-name">${n.name}</div>
+              <div class="card-oneliner">${n.oneliner}</div>
+            </div>
+            <div class="card-badges">
+              <span class="badge badge-${n.difficulty}">${n.difficulty}</span>
+            </div>
+            <div class="expand-icon">&#9660;</div>
+          </div>
+          <div class="card-details">
+            <div class="detail-section">
+              <div class="detail-label">Que hace</div>
+              <div class="detail-text">${n.whatDoes}</div>
+            </div>
+            <div class="detail-section">
+              <div class="detail-label">Cuando lo uso</div>
+              <div class="detail-text">${n.whenUse}</div>
+            </div>
+            <div class="detail-section">
+              <div class="detail-label">Que configurar</div>
+              <ul class="config-list">${configHtml}</ul>
+            </div>
+            ${n.example ? `
+            <div class="detail-section">
+              <div class="detail-label">Ejemplo practico</div>
+              <div class="example-box">
+                <div class="example-title">${n.example.title}</div>
+                <div class="example-text">${n.example.text}</div>
+              </div>
+            </div>` : ''}
+            <div class="tag-row">${tagHtml}</div>
+          </div>
+        </div>`;
+    });
+
+    html += '</div></div>';
+  });
+
+  // Patterns
+  if (activeFilter === 'all' && !searchQuery) {
+    html += renderPatterns();
+  }
+
+  main.innerHTML = html;
+}
+
+function renderPatterns() {
+  let html = `
+    <div class="patterns-section">
+      <div class="patterns-title">Patrones de workflow</div>
+      <div class="patterns-subtitle">Las 4 recetas que cubren el 80% de las automatizaciones de negocio</div>`;
+
+  PATTERNS.forEach((p, i) => {
+    const flowHtml = p.flow.map((f, j) => {
+      const arrow = j < p.flow.length - 1 ? '<span class="flow-arrow">&rarr;</span>' : '';
+      return `<span class="flow-node icon-${f.cat}" style="border-color: var(--border)">${f.text}</span>${arrow}`;
+    }).join('');
+
+    html += `
+      <div class="pattern-card" onclick="togglePattern(this)">
+        <div class="pattern-header">
+          <span class="pattern-icon">${p.icon}</span>
+          <div>
+            <div class="pattern-name">${p.name}</div>
+            <div class="pattern-oneliner">${p.oneliner}</div>
+          </div>
+          <div class="expand-icon">&#9660;</div>
+        </div>
+        <div class="pattern-details">
+          <div class="pattern-flow">${flowHtml}</div>
+          <div class="pattern-explanation">${p.explanation}</div>
+        </div>
+      </div>`;
+  });
+
+  html += '</div>';
+  return html;
+}
+
+function toggleCard(el) {
+  // Don't toggle if clicking on an already expanded card's details
+  if (event.target.closest('.card-details') && el.classList.contains('expanded')) return;
+  el.classList.toggle('expanded');
+}
+
+function togglePattern(el) {
+  if (event.target.closest('.pattern-details') && el.classList.contains('expanded')) return;
+  el.classList.toggle('expanded');
+}
+
+function filterBy(cat) {
+  activeFilter = cat;
+  document.querySelectorAll('.filter-chip').forEach(c => {
+    const chipCat = c.dataset.cat;
+    if (chipCat === cat) {
+      c.classList.add('active');
+      c.classList.remove('inactive');
+    } else {
+      c.classList.remove('active');
+      c.classList.add('inactive');
+    }
+  });
+  renderNodes();
+}
+
+// Search
+document.getElementById('searchBar').addEventListener('input', e => {
+  searchQuery = e.target.value.toLowerCase().trim();
+  renderNodes();
+});
+
+// Scroll to top button
+window.addEventListener('scroll', () => {
+  document.getElementById('scrollTop').classList.toggle('visible', window.scrollY > 400);
+});
+
+// Init
+renderNodes();
+</script>
+</body>
+</html>
